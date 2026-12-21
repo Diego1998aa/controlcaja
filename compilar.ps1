@@ -8,24 +8,26 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
 # Paso 1: Limpiar proyecto
-Write-Host "[1/4] Limpiando proyecto..." -ForegroundColor Yellow
-msbuild SistemaPOS.csproj /t:Clean /nologo /v:quiet
-
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Error al limpiar el proyecto" -ForegroundColor Red
-    exit 1
+Write-Host "[1/4] Preparando proyecto..." -ForegroundColor Yellow
+if (Get-Command msbuild -ErrorAction SilentlyContinue) {
+    msbuild SistemaPOS.csproj /t:Clean /nologo /v:quiet 2>$null
 }
-Write-Host "      Limpieza completada" -ForegroundColor Green
 
-# Paso 2: Restaurar paquetes NuGet
-Write-Host "[2/4] Restaurando paquetes NuGet..." -ForegroundColor Yellow
-nuget restore SistemaPOS.csproj -NonInteractive 2>$null
-
-Write-Host "      Paquetes restaurados" -ForegroundColor Green
+# Paso 2: Copiar librerías locales
+Write-Host "[2/4] Verificando dependencias y librerías..." -ForegroundColor Yellow
+if (Test-Path "lib\*.dll") {
+    Copy-Item "lib\*.dll" "bin\Debug\" -Force -ErrorAction SilentlyContinue
+    Copy-Item "lib\*.dll" "bin\" -Force -ErrorAction SilentlyContinue
+}
+Write-Host "      Librerías listas" -ForegroundColor Green
 
 # Paso 3: Compilar proyecto
 Write-Host "[3/4] Compilando proyecto..." -ForegroundColor Yellow
-msbuild SistemaPOS.csproj /p:Configuration=Debug /v:minimal /nologo
+if (Get-Command msbuild -ErrorAction SilentlyContinue) {
+    msbuild SistemaPOS.csproj /p:Configuration=Debug /v:minimal /nologo
+} else {
+    dotnet build SistemaPOS.csproj -c Debug --nologo -v minimal
+}
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host ""

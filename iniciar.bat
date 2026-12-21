@@ -1,7 +1,22 @@
 @echo off
 echo ========================================
-echo   SISTEMA POS - INICIADOR AUTOMATICO
+echo   ZyncPOS - INICIADOR AUTOMATICO
 echo ========================================
+
+REM Intentar compilar con dotnet build si esta disponible
+where dotnet >nul 2>&1
+if %ERRORLEVEL% EQU 0 (
+    echo Compilando con .NET SDK...
+    dotnet build SistemaPOS.csproj -c Debug --nologo -v q
+    if %ERRORLEVEL% EQU 0 (
+        echo.
+        echo Compilacion exitosa. Iniciando ZyncPOS...
+        if exist "bin\Debug\ZyncPOS.exe" (
+            start "" "bin\Debug\ZyncPOS.exe"
+            exit /b 0
+        )
+    )
+)
 
 REM 1. Buscar compilador C# (CSC)
 set "CSC="
@@ -35,9 +50,14 @@ if not exist "bin" mkdir "bin"
 if not exist "bin\x86" mkdir "bin\x86"
 if not exist "bin\x64" mkdir "bin\x64"
 if not exist "bin\Resources" mkdir "bin\Resources"
+if not exist "bin\Web" mkdir "bin\Web"
 
-REM 3. Copiar dependencias (SQLite)
+REM Copiar interfaz web para tablets y celulares
+if exist "Web\tablet.html" copy /Y "Web\tablet.html" "bin\Web\" >nul
+
+REM 3. Copiar dependencias (SQLite y Scanner)
 echo Copiando librerias...
+if exist "lib\*.dll" copy /Y "lib\*.dll" "bin\" >nul
 
 set "SQLITE_PKG=packages\Stub.System.Data.SQLite.Core.NetFramework.1.0.118.0"
 set "SQLITE_DLL=%SQLITE_PKG%\lib\net46\System.Data.SQLite.dll"
@@ -56,6 +76,7 @@ copy /Y "%SQLITE_PKG%\build\net46\x64\SQLite.Interop.dll" "bin\" >nul
 
 REM Copiar recursos de imagen (logo empresa)
 if exist "Resources\logo.png" copy /Y "Resources\logo.png" "bin\Resources\" >nul
+if exist "Resources\zyncpos.ico" copy /Y "Resources\zyncpos.ico" "bin\Resources\" >nul
 if exist "Resources\logo_real.png" copy /Y "Resources\logo_real.png" "bin\Resources\" >nul
 if exist "Urbanzync_paillaco (1).png" copy /Y "Urbanzync_paillaco (1).png" "bin\" >nul
 
@@ -67,16 +88,16 @@ if not defined WPF_LIB if exist "C:\Windows\Microsoft.NET\Framework\v4.0.30319\W
 REM 5. Compilar
 echo Compilando aplicacion...
 
-"%CSC%" /target:winexe /out:bin\SistemaPOS.exe /r:bin\System.Data.SQLite.dll /r:System.dll /r:System.Core.dll /r:System.Data.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xaml.dll %WPF_LIB% /r:WindowsBase.dll /r:PresentationCore.dll Program.cs Data\*.cs Forms\*.cs Helpers\*.cs Models\*.cs Services\*.cs
+"%CSC%" /target:winexe /out:bin\ZyncPOS.exe /r:bin\System.Data.SQLite.dll /r:bin\AForge.dll /r:bin\AForge.Video.dll /r:bin\AForge.Video.DirectShow.dll /r:bin\zxing.dll /r:System.dll /r:System.Core.dll /r:System.Data.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xaml.dll %WPF_LIB% /r:WindowsBase.dll /r:PresentationCore.dll Program.cs Data\*.cs Forms\*.cs Helpers\*.cs Models\*.cs Services\*.cs
 
 if %ERRORLEVEL% NEQ 0 goto ERROR_COMPILE
 
 echo.
-echo Compilacion exitosa. Iniciando Sistema POS...
+echo Compilacion exitosa. Iniciando ZyncPOS...
 echo.
 
 REM 6. Ejecutar
-start "" "bin\SistemaPOS.exe"
+start "" "bin\ZyncPOS.exe"
 exit /b 0
 
 :ERROR_COMPILE

@@ -14,9 +14,18 @@ namespace SistemaPOS.Forms
         private TextBox txtPrecioC, txtPrecioV, txtStock, txtStockMin;
         private ComboBox cboCategoria;
         private Label lblMargen;
+        private CheckBox chkControlVencimiento;
+        private DateTimePicker dtpFechaVencimiento;
+        private TextBox txtLote;
+        private TextBox txtDiasAviso;
         private Producto productoOriginal;
+        private CheckBox chkAutoCodigo;
+        private CheckBox chkModoCargaRapida;
+        private Label lblEstadoCargaRapida;
+        private int productosCreadosSesion = 0;
+        private bool huboCambios = false;
 
-        public ProductoEditForm(int? id = null)
+        public ProductoEditForm(int? id = null, string codigoPrefill = null)
         {
             idProducto = id;
             InitializeComponent();
@@ -24,6 +33,8 @@ namespace SistemaPOS.Forms
 
             if (idProducto.HasValue)
                 CargarProducto();
+            else if (!string.IsNullOrEmpty(codigoPrefill))
+                txtCodigo.Text = codigoPrefill;
         }
 
         private void InitializeComponent()
@@ -59,11 +70,87 @@ namespace SistemaPOS.Forms
             int col2X = lx + colW + 20; // x de la columna derecha (gap 20px)
             int y = 18;
 
+            if (!idProducto.HasValue)
+            {
+                chkModoCargaRapida = new CheckBox
+                {
+                    Text = "⚡ Modo carga rápida (guardar y continuar con el siguiente)",
+                    Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                    ForeColor = UITheme.SuccessColor,
+                    Location = new Point(lx, y),
+                    AutoSize = true,
+                    Checked = true
+                };
+                panelContenido.Controls.Add(chkModoCargaRapida);
+                y += 24;
+
+                chkAutoCodigo = new CheckBox
+                {
+                    Text = "🎲 Auto-generar código EAN-13 si queda vacío",
+                    Font = new Font("Segoe UI", 8.8f),
+                    ForeColor = UITheme.TextSecondary,
+                    Location = new Point(lx, y),
+                    AutoSize = true,
+                    Checked = true
+                };
+                panelContenido.Controls.Add(chkAutoCodigo);
+                y += 24;
+
+                lblEstadoCargaRapida = new Label
+                {
+                    Text = "",
+                    Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                    ForeColor = UITheme.SuccessColor,
+                    Location = new Point(lx, y),
+                    Size = new Size(fw, 20),
+                    Visible = false
+                };
+                panelContenido.Controls.Add(lblEstadoCargaRapida);
+                y += 22;
+            }
+
             // ── CÓDIGO DE BARRAS ────────────────────────────────────────────────
             panelContenido.Controls.Add(CrearLabel("CÓDIGO DE BARRAS *", lx, y));
             y += 22;
-            txtCodigo = CrearTextBox(lx, y, fw);
+            txtCodigo = CrearTextBox(lx, y, fw - 225);
             panelContenido.Controls.Add(txtCodigo);
+
+            Button btnEscanear = new Button
+            {
+                Text = "📷 Escanear",
+                Location = new Point(lx + fw - 215, y),
+                Size = new Size(105, 34),
+                Cursor = Cursors.Hand
+            };
+            UITheme.StyleButton(btnEscanear, UITheme.AccentColor);
+            btnEscanear.Click += (s, e) =>
+            {
+                using (var camForm = new CameraScannerForm(modoContinuo: false))
+                {
+                    if (camForm.ShowDialog() == DialogResult.OK && !string.IsNullOrEmpty(camForm.CodigoEscaneado))
+                    {
+                        txtCodigo.Text = camForm.CodigoEscaneado;
+                        txtNombre.Focus();
+                    }
+                }
+            };
+            panelContenido.Controls.Add(btnEscanear);
+
+            Button btnEanGen = new Button
+            {
+                Text = "🎲 EAN-13",
+                Location = new Point(lx + fw - 102, y),
+                Size = new Size(102, 34),
+                Cursor = Cursors.Hand
+            };
+            UITheme.StyleButton(btnEanGen, UITheme.SecondaryColor);
+            btnEanGen.Click += (s, e) =>
+            {
+                txtCodigo.Text = BarcodeHelper.GenerarEan13Aleatorio();
+                BarcodeHelper.ReproducirBeepExito();
+                txtNombre.Focus();
+            };
+            panelContenido.Controls.Add(btnEanGen);
             y += 46;
 
             // ── SKU ─────────────────────────────────────────────────────────────
@@ -108,6 +195,33 @@ namespace SistemaPOS.Forms
             cboCategoria.DrawMode = DrawMode.OwnerDrawFixed;
             cboCategoria.DrawItem += ComboBox_DrawItem;
             panelContenido.Controls.Add(cboCategoria);
+
+            Button btnAddCat = new Button
+            {
+                Text = "+",
+                Location = new Point(lx + 248, y),
+                Size = new Size(34, 30),
+                Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold)
+            };
+            UITheme.StyleButton(btnAddCat, UITheme.SecondaryColor);
+            btnAddCat.Click += (s, e) =>
+            {
+                string nueva = InventarioForm.PedirNombreCategoria(this);
+                if (string.IsNullOrWhiteSpace(nueva)) return;
+                try
+                {
+                    int newId = ProductoService.CrearCategoria(nueva);
+                    CargarCategorias();
+                    if (newId > 0) cboCategoria.SelectedValue = newId;
+                    huboCambios = true;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al crear categoría: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            panelContenido.Controls.Add(btnAddCat);
             y += 46;
 
             // ── Separador visual ────────────────────────────────────────────────
@@ -169,7 +283,71 @@ namespace SistemaPOS.Forms
 
             panelContenido.Controls.Add(txtStock);
             panelContenido.Controls.Add(txtStockMin);
-            y += 70;
+            y += 60;
+
+            // ── Separador visual Caducidad ──────────────────────────────────────
+            Panel sep3 = new Panel { Location = new Point(lx, y), Size = new Size(fw, 1), BackColor = UITheme.WithAlpha(UITheme.TextSecondary, 60) };
+            panelContenido.Controls.Add(sep3);
+            y += 14;
+
+            // ── CONTROL DE CADUCIDAD Y LOTE ─────────────────────────────────────
+            chkControlVencimiento = new CheckBox
+            {
+                Text = "⏰ Controlar fecha de vencimiento y lote para este producto",
+                Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(96, 165, 250),
+                Location = new Point(lx, y),
+                Size = new Size(fw, 24),
+                AutoSize = true
+            };
+            panelContenido.Controls.Add(chkControlVencimiento);
+            y += 30;
+
+            panelContenido.Controls.Add(CrearLabel("FECHA DE VENCIMIENTO", lx, y));
+            panelContenido.Controls.Add(CrearLabel("N° DE LOTE (BATCH)", col2X, y));
+            y += 22;
+
+            dtpFechaVencimiento = new DateTimePicker
+            {
+                Location = new Point(lx, y),
+                Size = new Size(colW, 30),
+                Format = DateTimePickerFormat.Short,
+                Font = new Font("Segoe UI", 10.5f),
+                Value = DateTime.Today.AddMonths(1),
+                Enabled = false
+            };
+            txtLote = CrearTextBox(col2X, y, colW);
+            txtLote.Enabled = false;
+
+            panelContenido.Controls.Add(dtpFechaVencimiento);
+            panelContenido.Controls.Add(txtLote);
+            y += 40;
+
+            panelContenido.Controls.Add(CrearLabel("AVISAR CON ANTICIPACIÓN (DÍAS ANTES)", lx, y));
+            y += 22;
+            txtDiasAviso = CrearTextBox(lx, y, 90);
+            txtDiasAviso.Text = "15";
+            txtDiasAviso.Enabled = false;
+            panelContenido.Controls.Add(txtDiasAviso);
+
+            Label lblDiasInfo = new Label
+            {
+                Text = "días antes de expirar para generar alertas en amarillo/rojo",
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Italic),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(lx + 100, y + 6),
+                AutoSize = true
+            };
+            panelContenido.Controls.Add(lblDiasInfo);
+            y += 50;
+
+            chkControlVencimiento.CheckedChanged += (s, e) =>
+            {
+                bool activo = chkControlVencimiento.Checked;
+                dtpFechaVencimiento.Enabled = activo;
+                txtLote.Enabled = activo;
+                txtDiasAviso.Enabled = activo;
+            };
 
             // ── BOTONES ──────────────────────────────────────────────────────────
             int btnW = (fw - 14) / 2;   // dos botones con gap 14px
@@ -177,8 +355,7 @@ namespace SistemaPOS.Forms
 
             RoundedButton btnGuardar = new RoundedButton
             {
-                Text = "GUARDAR",
-                IconText = "\U0001F4BE",
+                Text = "✔ GUARDAR",
                 Location = new Point(lx, y),
                 Size = new Size(btnW, 50),
                 Font = new Font("Segoe UI", 12, FontStyle.Bold),
@@ -190,16 +367,32 @@ namespace SistemaPOS.Forms
             btnGuardar.Click += BtnGuardar_Click;
             panelContenido.Controls.Add(btnGuardar);
 
-            Button btnCancelar = new Button
+            RoundedButton btnCancelar = new RoundedButton
             {
-                Text = "CANCELAR",
+                Text = "✕ CERRAR",
                 Location = new Point(btn2X, y),
                 Size = new Size(btnW, 50),
-                Font = new Font("Segoe UI", 12, FontStyle.Bold)
+                Font = new Font("Segoe UI", 12, FontStyle.Bold),
+                ButtonColor = UITheme.DangerColor,
+                HoverColor = UITheme.LightenColor(UITheme.DangerColor, 20),
+                PressColor = UITheme.DarkenColor(UITheme.DangerColor, 15),
+                Radius = 8
             };
-            UITheme.StyleButton(btnCancelar, UITheme.DangerColor);
-            btnCancelar.Click += (s, e) => this.Close();
+            btnCancelar.Click += (s, e) =>
+            {
+                this.DialogResult = huboCambios ? DialogResult.OK : DialogResult.Cancel;
+                this.Close();
+            };
             panelContenido.Controls.Add(btnCancelar);
+
+            this.FormClosing += (s, e) =>
+            {
+                if (huboCambios && this.DialogResult != DialogResult.OK)
+                    this.DialogResult = DialogResult.OK;
+            };
+
+            this.AcceptButton = btnGuardar;
+            this.CancelButton = btnCancelar;
 
             this.Controls.Add(panelContenido);
             this.Controls.Add(header);
@@ -209,12 +402,36 @@ namespace SistemaPOS.Forms
 
         private void ConfigurarNavegacionEnter()
         {
-            txtCodigo.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; txtSKU.Focus(); } };
+            txtCodigo.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    if (string.IsNullOrWhiteSpace(txtCodigo.Text) && chkAutoCodigo != null && chkAutoCodigo.Checked)
+                    {
+                        txtCodigo.Text = BarcodeHelper.GenerarEan13Aleatorio();
+                    }
+                    txtNombre.Focus();
+                }
+            };
             txtSKU.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; txtNombre.Focus(); } };
             txtNombre.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; cboCategoria.Focus(); } };
+            cboCategoria.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; txtPrecioC.Focus(); } };
             txtPrecioC.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; txtPrecioV.Focus(); } };
             txtPrecioV.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; txtStock.Focus(); } };
-            txtStock.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; txtStockMin.Focus(); } };
+            txtStock.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    if (!idProducto.HasValue && chkModoCargaRapida != null && chkModoCargaRapida.Checked)
+                        BtnGuardar_Click(s, e);
+                    else
+                        txtStockMin.Focus();
+                }
+            };
             txtStockMin.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; BtnGuardar_Click(s, e); } };
         }
 
@@ -298,6 +515,21 @@ namespace SistemaPOS.Forms
                 txtStockMin.Text = productoOriginal.StockMinimo.ToString();
 
                 cboCategoria.SelectedValue = productoOriginal.IdCategoria;
+
+                if (productoOriginal.FechaVencimiento.HasValue)
+                {
+                    chkControlVencimiento.Checked = true;
+                    dtpFechaVencimiento.Value = productoOriginal.FechaVencimiento.Value;
+                    txtLote.Text = productoOriginal.Lote;
+                    txtDiasAviso.Text = (productoOriginal.DiasAvisoVencimiento > 0 ? productoOriginal.DiasAvisoVencimiento : 15).ToString();
+                }
+                else
+                {
+                    chkControlVencimiento.Checked = false;
+                    dtpFechaVencimiento.Value = DateTime.Today.AddMonths(1);
+                    txtLote.Text = "";
+                    txtDiasAviso.Text = "15";
+                }
             }
         }
 
@@ -305,6 +537,11 @@ namespace SistemaPOS.Forms
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(txtCodigo.Text) && !idProducto.HasValue && chkAutoCodigo != null && chkAutoCodigo.Checked)
+                {
+                    txtCodigo.Text = BarcodeHelper.GenerarEan13Aleatorio();
+                }
+
                 if (string.IsNullOrWhiteSpace(txtCodigo.Text))
                 {
                     MessageBox.Show("El código de barras es obligatorio", "Validación",
@@ -356,6 +593,19 @@ namespace SistemaPOS.Forms
                     return;
                 }
 
+                DateTime? fechaVenc = null;
+                string loteVal = "";
+                int diasAvisoVal = 15;
+
+                if (chkControlVencimiento.Checked)
+                {
+                    fechaVenc = dtpFechaVencimiento.Value.Date;
+                    loteVal = txtLote.Text.Trim();
+                    int da;
+                    if (int.TryParse(txtDiasAviso.Text.Trim(), out da) && da > 0)
+                        diasAvisoVal = da;
+                }
+
                 Producto p = new Producto
                 {
                     CodigoBarras = txtCodigo.Text.Trim(),
@@ -366,7 +616,10 @@ namespace SistemaPOS.Forms
                     PrecioCompra = precioC,
                     PrecioVenta = precioV,
                     StockActual = stock,
-                    StockMinimo = stockMin
+                    StockMinimo = stockMin,
+                    FechaVencimiento = fechaVenc,
+                    Lote = loteVal,
+                    DiasAvisoVencimiento = diasAvisoVal
                 };
 
                 if (idProducto.HasValue)
@@ -401,6 +654,29 @@ namespace SistemaPOS.Forms
                                 stock, 0, stock,
                                 "Stock inicial al crear producto");
                         }
+                    }
+
+                    if (!idProducto.HasValue && chkModoCargaRapida != null && chkModoCargaRapida.Checked)
+                    {
+                        huboCambios = true;
+                        productosCreadosSesion++;
+                        if (lblEstadoCargaRapida != null)
+                        {
+                            lblEstadoCargaRapida.Text = string.Format("✔ Guardado (#{0}): {1} — listo para el siguiente", productosCreadosSesion, p.Nombre);
+                            lblEstadoCargaRapida.Visible = true;
+                        }
+                        txtCodigo.Clear();
+                        txtSKU.Clear();
+                        txtNombre.Clear();
+                        txtDescripcion.Clear();
+                        txtPrecioC.Clear();
+                        txtPrecioV.Clear();
+                        txtStock.Clear();
+                        if (string.IsNullOrWhiteSpace(txtStockMin.Text)) txtStockMin.Text = "5";
+                        chkControlVencimiento.Checked = false;
+                        txtLote.Clear();
+                        txtCodigo.Focus();
+                        return;
                     }
 
                     MessageBox.Show("Producto creado correctamente", "Éxito",

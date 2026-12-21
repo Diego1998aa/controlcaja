@@ -5,6 +5,7 @@ using System.Data.SQLite;
 using SistemaPOS.Data;
 using SistemaPOS.Models;
 using SistemaPOS.Helpers;
+using SistemaPOS.Services;
 
 namespace SistemaPOS.Forms
 {
@@ -12,17 +13,24 @@ namespace SistemaPOS.Forms
     {
         private int idProducto;
         private int stockActual;
+        private decimal costoUnitario;
         private string nombreProducto;
+        private bool iniciarComoMerma;
         private TextBox txtCantidad;
         private ComboBox cboTipo;
+        private ComboBox cboMotivoMerma;
+        private Label lblMotivoMerma;
         private TextBox txtMotivo;
         private Label lblNuevoStock;
 
-        public AjustarStockForm(int idProducto, string nombreProducto, int stockActual)
+        public AjustarStockForm(int idProducto, string nombreProducto, int stockActual, bool iniciarComoMerma = false)
         {
             this.idProducto = idProducto;
             this.nombreProducto = nombreProducto;
             this.stockActual = stockActual;
+            this.iniciarComoMerma = iniciarComoMerma;
+            var prod = ProductoService.BuscarPorId(idProducto);
+            this.costoUnitario = prod != null ? prod.PrecioCompra : 0m;
             InitializeComponent();
         }
 
@@ -96,9 +104,9 @@ namespace SistemaPOS.Forms
                 Font = UITheme.FontRegular
             };
             UITheme.StyleComboBox(cboTipo);
-            cboTipo.Items.AddRange(new string[] { "Entrada (Compra)", "Salida (Merma/Uso)", "Ajuste (Corrección)" });
-            cboTipo.SelectedIndex = 0;
-            cboTipo.SelectedIndexChanged += (s, e) => ActualizarPreview();
+            cboTipo.Items.AddRange(new string[] { "Entrada (Compra)", "Merma (Pérdida)", "Salida (Uso)", "Ajuste (Corrección)" });
+            cboTipo.SelectedIndex = iniciarComoMerma ? 1 : 0;
+            cboTipo.SelectedIndexChanged += (s, e) => ActualizarControlesTipo();
             panel.Controls.Add(cboTipo);
 
             // Cantidad
@@ -143,21 +151,44 @@ namespace SistemaPOS.Forms
             };
             panel.Controls.Add(separador2);
 
-            // Motivo
+            // Motivo Merma (visible cuando Tipo == Merma)
+            lblMotivoMerma = new Label
+            {
+                Text = "MOTIVO DE MERMA",
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                ForeColor = UITheme.WarningColor,
+                Location = new Point(20, 212),
+                AutoSize = true
+            };
+            panel.Controls.Add(lblMotivoMerma);
+
+            cboMotivoMerma = new ComboBox
+            {
+                Location = new Point(20, 232),
+                Size = new Size(210, 28),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = UITheme.FontRegular
+            };
+            UITheme.StyleComboBox(cboMotivoMerma);
+            cboMotivoMerma.Items.AddRange(MermaService.MotivosDisponibles);
+            cboMotivoMerma.SelectedIndex = 0;
+            panel.Controls.Add(cboMotivoMerma);
+
+            // Observación / Notas
             Label lblMotivo = new Label
             {
-                Text = "MOTIVO / NOTAS",
+                Text = "OBSERVACIÓN / NOTAS",
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
                 ForeColor = UITheme.TextSecondary,
-                Location = new Point(20, 220),
+                Location = new Point(245, 212),
                 AutoSize = true
             };
             panel.Controls.Add(lblMotivo);
 
             txtMotivo = new TextBox
             {
-                Location = new Point(20, 242),
-                Size = new Size(430, 65),
+                Location = new Point(20, 268),
+                Size = new Size(430, 48),
                 Font = UITheme.FontRegular,
                 Multiline = true
             };
@@ -167,13 +198,15 @@ namespace SistemaPOS.Forms
             // Info text
             Label lblInfo = new Label
             {
-                Text = "• Entrada: suma al stock  |  • Salida: resta del stock  |  • Ajuste: reemplaza el stock",
+                Text = "• Entrada: suma stock  |  • Merma: descuenta stock y registra pérdida financiera\n• Ajuste: reemplaza stock exacto",
                 Font = new Font("Segoe UI", 8),
                 ForeColor = UITheme.TextMuted,
-                Location = new Point(20, 320),
+                Location = new Point(20, 326),
                 Size = new Size(430, 40)
             };
             panel.Controls.Add(lblInfo);
+
+            ActualizarControlesTipo();
 
             this.Controls.Add(panel);
 
@@ -182,23 +215,44 @@ namespace SistemaPOS.Forms
             int btnY = 515;
             RoundedButton btnGuardar = new RoundedButton
             {
-                Text = "GUARDAR",
+                Text = "✔ GUARDAR",
                 Location = new Point(108, btnY),
-                Size = new Size(160, 42),
-                BackColor = UITheme.SuccessColor
+                Size = new Size(160, 44),
+                ButtonColor = UITheme.SuccessColor,
+                HoverColor = UITheme.LightenColor(UITheme.SuccessColor, 20),
+                PressColor = UITheme.DarkenColor(UITheme.SuccessColor, 15),
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
+                Radius = 8,
+                DialogResult = DialogResult.OK
             };
             btnGuardar.Click += BtnGuardar_Click;
             this.Controls.Add(btnGuardar);
 
             RoundedButton btnCancelar = new RoundedButton
             {
-                Text = "CANCELAR",
+                Text = "✕ CANCELAR",
                 Location = new Point(282, btnY),
-                Size = new Size(145, 42),
-                BackColor = UITheme.ErrorColor
+                Size = new Size(145, 44),
+                ButtonColor = UITheme.DangerColor,
+                HoverColor = UITheme.LightenColor(UITheme.DangerColor, 20),
+                PressColor = UITheme.DarkenColor(UITheme.DangerColor, 15),
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
+                Radius = 8,
+                DialogResult = DialogResult.Cancel
             };
             btnCancelar.Click += (s, e) => this.DialogResult = DialogResult.Cancel;
             this.Controls.Add(btnCancelar);
+
+            this.AcceptButton = btnGuardar;
+            this.CancelButton = btnCancelar;
+        }
+
+        private void ActualizarControlesTipo()
+        {
+            bool esMerma = cboTipo.SelectedItem != null && cboTipo.SelectedItem.ToString().StartsWith("Merma");
+            if (lblMotivoMerma != null) lblMotivoMerma.Visible = esMerma;
+            if (cboMotivoMerma != null) cboMotivoMerma.Visible = esMerma;
+            ActualizarPreview();
         }
 
         private void ActualizarPreview()
@@ -215,12 +269,19 @@ namespace SistemaPOS.Forms
             int nuevoStock = stockActual;
 
             if (tipo == "Entrada") nuevoStock += cantidad;
-            else if (tipo == "Salida") nuevoStock -= cantidad;
+            else if (tipo == "Salida" || tipo == "Merma") nuevoStock -= cantidad;
             else if (tipo == "Ajuste") nuevoStock = cantidad;
 
             if (nuevoStock < 0)
             {
                 lblNuevoStock.Text = string.Format("Nuevo stock: {0} — ¡No puede ser negativo!", nuevoStock);
+                lblNuevoStock.ForeColor = UITheme.DangerColor;
+            }
+            else if (tipo == "Merma")
+            {
+                decimal perdida = costoUnitario * cantidad;
+                lblNuevoStock.Text = string.Format("Nuevo stock: {0} u. (-{1})  |  Pérdida: {2:C0}",
+                    nuevoStock, cantidad, perdida);
                 lblNuevoStock.ForeColor = UITheme.DangerColor;
             }
             else
@@ -242,7 +303,23 @@ namespace SistemaPOS.Forms
                 return;
             }
 
-            string tipo = cboTipo.SelectedItem.ToString().Split(' ')[0]; // Entrada, Salida, Ajuste
+            string tipo = cboTipo.SelectedItem.ToString().Split(' ')[0]; // Entrada, Merma, Salida, Ajuste
+            if (tipo == "Merma")
+            {
+                try
+                {
+                    string motivoMerma = cboMotivoMerma.SelectedItem != null ? cboMotivoMerma.SelectedItem.ToString() : "Otro";
+                    int userId = SesionActual.UsuarioActivo != null ? SesionActual.UsuarioActivo.IdUsuario : 1;
+                    MermaService.RegistrarMerma(idProducto, cantidad, motivoMerma, txtMotivo.Text, userId);
+                    this.DialogResult = DialogResult.OK;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error al registrar merma: " + ex.Message, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return;
+            }
+
             int nuevoStock = stockActual;
 
             if (tipo == "Entrada") nuevoStock += cantidad;
@@ -255,13 +332,34 @@ namespace SistemaPOS.Forms
                 return;
             }
 
-            using (var conn = DatabaseHelper.GetConnection())
+            lock (DatabaseHelper.WriteLock)
             {
-                conn.Open();
+            using (var conn = DatabaseHelper.GetOpenConnection())
+            {
                 using (var trans = conn.BeginTransaction())
                 {
                     try
                     {
+                        int stockActualDb = stockActual;
+                        using (var cmdGet = new SQLiteCommand("SELECT StockActual FROM Productos WHERE IdProducto = @id", conn, trans))
+                        {
+                            cmdGet.Parameters.AddWithValue("@id", idProducto);
+                            object res = cmdGet.ExecuteScalar();
+                            if (res != null && res != DBNull.Value)
+                                stockActualDb = Convert.ToInt32(res);
+                        }
+
+                        if (tipo == "Entrada") nuevoStock = stockActualDb + cantidad;
+                        else if (tipo == "Salida") nuevoStock = stockActualDb - cantidad;
+                        else if (tipo == "Ajuste") nuevoStock = cantidad;
+
+                        if (nuevoStock < 0)
+                        {
+                            trans.Rollback();
+                            MessageBox.Show("El stock no puede ser negativo (Stock actual en BD: " + stockActualDb + ").", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            return;
+                        }
+
                         string sqlUpdate = "UPDATE Productos SET StockActual = @stock WHERE IdProducto = @id";
                         using (var cmd = new SQLiteCommand(sqlUpdate, conn, trans))
                         {
@@ -271,21 +369,26 @@ namespace SistemaPOS.Forms
                         }
 
                         string sqlMov = @"INSERT INTO Movimientos_Inventario
-                            (IdProducto, TipoMovimiento, Cantidad, StockAnterior, StockNuevo, Motivo, IdUsuario)
-                            VALUES (@id, @tipo, @cant, @ant, @nue, @mot, @user)";
+                            (IdProducto, TipoMovimiento, Cantidad, StockAnterior, StockNuevo, Motivo, IdUsuario, FechaHora)
+                            VALUES (@id, @tipo, @cant, @ant, @nue, @mot, @user, datetime('now', 'localtime'))";
                         using (var cmd = new SQLiteCommand(sqlMov, conn, trans))
                         {
                             cmd.Parameters.AddWithValue("@id", idProducto);
                             cmd.Parameters.AddWithValue("@tipo", tipo);
                             cmd.Parameters.AddWithValue("@cant", cantidad);
-                            cmd.Parameters.AddWithValue("@ant", stockActual);
+                            cmd.Parameters.AddWithValue("@ant", stockActualDb);
                             cmd.Parameters.AddWithValue("@nue", nuevoStock);
                             cmd.Parameters.AddWithValue("@mot", txtMotivo.Text);
-                            cmd.Parameters.AddWithValue("@user", SesionActual.UsuarioActivo.IdUsuario);
+                            cmd.Parameters.AddWithValue("@user", SesionActual.UsuarioActivo != null ? SesionActual.UsuarioActivo.IdUsuario : 1);
                             cmd.ExecuteNonQuery();
                         }
 
                         trans.Commit();
+
+                        AuditoriaService.Registrar("Ajuste de Stock", "Inventario",
+                            string.Format("Producto #{0} ({1}). Tipo: {2}, Cant: {3}, Stock: {4} -> {5}. Motivo: {6}",
+                                idProducto, nombreProducto, tipo, cantidad, stockActualDb, nuevoStock, txtMotivo.Text));
+
                         this.DialogResult = DialogResult.OK;
                     }
                     catch (Exception ex)
@@ -294,6 +397,7 @@ namespace SistemaPOS.Forms
                         MessageBox.Show("Error: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
+            }
             }
         }
     }

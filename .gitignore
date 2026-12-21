@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+dist/
+SistemaPOS_Portable/
+
+# Databases & backups
+*.db
+*.db-wal
+*.db-shm
+Backups/
+
+# Local / OS / tool scratch files
+scratch/
+desktop.ini
+Thumbs.db
+.claude/
+*.user
+*.suo

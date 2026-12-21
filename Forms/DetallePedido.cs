@@ -1,1 +1,0 @@
-// Archivo movido a Models/DetallePedido.cs

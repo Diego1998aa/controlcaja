@@ -55,16 +55,21 @@ namespace SistemaPOS.Forms
 
             Button btnCerrar = new Button
             {
-                Text = "Cerrar",
-                Width = 110,
-                Height = 35,
+                Text = "✕ Cerrar",
+                Width = 120,
+                Height = 36,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Anchor = AnchorStyles.Right | AnchorStyles.Top
             };
-            // Posicionar a la derecha
-            btnCerrar.Location = new Point(870 - 110 - 15, 10);
-            UITheme.StyleButton(btnCerrar, UITheme.AccentColor);
+            btnCerrar.Location = new Point(870 - 120 - 15, 10);
+            pnlBottom.Resize += (s, e) =>
+            {
+                btnCerrar.Location = new Point(pnlBottom.ClientSize.Width - 120 - 15, (pnlBottom.ClientSize.Height - btnCerrar.Height) / 2);
+            };
+            UITheme.StyleButton(btnCerrar, UITheme.SecondaryColor);
             btnCerrar.Click += (s, e) => this.Close();
             pnlBottom.Controls.Add(btnCerrar);
+            this.CancelButton = btnCerrar;
 
             // Grid
             dgvHistorial = new DataGridView

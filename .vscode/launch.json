@@ -15,10 +15,10 @@
       "setupCommands": [{"description": "Enable pretty-printing for gdb", "text": "-enable-pretty-printing", "ignoreFailures": true}]
     },
     {
-      "name": "Iniciar SistemaPOS (Debug)",
+      "name": "Iniciar ZyncPOS (Debug)",
       "type": "clr",
       "request": "launch",
-      "program": "${workspaceFolder}/bin/Debug/SistemaPOS.exe",
+      "program": "${workspaceFolder}/bin/Debug/ZyncPOS.exe",
       "args": [],
       "cwd": "${workspaceFolder}/bin/Debug",
       "console": "internalConsole",
@@ -26,10 +26,10 @@
       "preLaunchTask": "build"
     },
     {
-      "name": "Iniciar SistemaPOS (Release)",
+      "name": "Iniciar ZyncPOS (Release)",
       "type": "clr",
       "request": "launch",
-      "program": "${workspaceFolder}/bin/Release/SistemaPOS.exe",
+      "program": "${workspaceFolder}/bin/Release/ZyncPOS.exe",
       "args": [],
       "cwd": "${workspaceFolder}/bin/Release",
       "console": "internalConsole",

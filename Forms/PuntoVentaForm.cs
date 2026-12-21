@@ -15,7 +15,7 @@ namespace SistemaPOS.Forms
         private TextBox txtBusqueda;
         private DataGridView dgvProductos;
         private Label lblTotal;
-        private decimal tasaIVA = 0.19m; // IVA Chile 19%
+        private decimal tasaIVA = SistemaPOS.Data.DatabaseHelper.ObtenerTasaIVA();
 
         public PuntoVentaForm()
         {
@@ -47,7 +47,13 @@ namespace SistemaPOS.Forms
             // txtBusqueda.PlaceholderText = "Código de barras o nombre...";
             txtBusqueda.KeyPress += (s, e) => { if(e.KeyChar == 13) BuscarProducto(); };
 
-            Button btnBuscar = new Button { Text = "🔍", Location = new Point(510, 8), Size = new Size(60, 36) };
+            Button btnBuscar = new Button
+            {
+                Text = "🔍 Buscar",
+                Location = new Point(510, 8),
+                Size = new Size(110, 36),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+            };
             UITheme.StyleButton(btnBuscar, UITheme.AccentColor);
             btnBuscar.Click += (s, e) => BuscarProducto();
 
@@ -101,15 +107,27 @@ namespace SistemaPOS.Forms
                 TextAlign = ContentAlignment.MiddleRight 
             };
 
-            Button btnCobrar = new Button { Text = "COBRAR", Dock = DockStyle.Bottom, Height = 80 };
+            Button btnCobrar = new Button
+            {
+                Text = "✔ COBRAR",
+                Dock = DockStyle.Bottom,
+                Height = 70,
+                Font = new Font("Segoe UI", 16, FontStyle.Bold)
+            };
             UITheme.StyleButton(btnCobrar, UITheme.SuccessColor);
             btnCobrar.Click += BtnCobrar_Click;
 
-            Button btnQuitar = new Button { Text = "Eliminar Item", Dock = DockStyle.Bottom, Height = 50 };
-            UITheme.StyleButton(btnQuitar, UITheme.ErrorColor);
+            Button btnQuitar = new Button
+            {
+                Text = "✕ Quitar Producto",
+                Dock = DockStyle.Bottom,
+                Height = 44,
+                Font = new Font("Segoe UI", 11, FontStyle.Bold)
+            };
+            UITheme.StyleButton(btnQuitar, UITheme.DangerColor);
             btnQuitar.Click += (s, e) => { if(dgvProductos.SelectedRows.Count > 0) { itemsVenta.RemoveAt(dgvProductos.SelectedRows[0].Index); ActualizarGrid(); } };
 
-            Panel spacer = new Panel { Dock = DockStyle.Bottom, Height = 20 };
+            Panel spacer = new Panel { Dock = DockStyle.Bottom, Height = 15 };
 
             pnlTotales.Controls.Add(lblTotal);
             pnlTotales.Controls.Add(btnQuitar);

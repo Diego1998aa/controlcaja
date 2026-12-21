@@ -23,7 +23,8 @@ namespace SistemaPOS.Forms
         {
             InitializeComponent();
             this.WindowState = FormWindowState.Maximized;
-            this.Text = "Sistema POS - Panel Vendedor";
+            this.Text = "ZyncPOS - Panel Vendedor";
+            UITheme.AplicarIcono(this);
             IniciarMonitor();
         }
 
@@ -39,53 +40,40 @@ namespace SistemaPOS.Forms
             Panel sidebar = new Panel
             {
                 Dock = DockStyle.Left,
-                Width = 220,
+                Width = 232,
                 BackColor = UITheme.SidebarBackground
             };
 
             // Logo en sidebar
-            Panel logoPanel = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 70,
-                BackColor = Color.Transparent
-            };
+            sidebar.Controls.Add(UITheme.CrearSidebarLogoPanel("PANEL VENDEDOR"));
 
-            Label lblLogo = new Label
-            {
-                Text = "\U0001F6D2  POS",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                ForeColor = UITheme.AccentColor,
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleCenter
-            };
-            logoPanel.Controls.Add(lblLogo);
-
-            Panel logoSep = new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = 1,
-                BackColor = UITheme.BorderColor
-            };
-            logoPanel.Controls.Add(logoSep);
-            sidebar.Controls.Add(logoPanel);
-
-            Panel sidebarItems = new Panel
+            FlowLayoutPanel sidebarItems = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                AutoScroll = false,
                 BackColor = Color.Transparent,
-                Padding = new Padding(0, 10, 0, 0)
+                Padding = new Padding(10, 14, 10, 8)
+            };
+            sidebarItems.Resize += (s, e) =>
+            {
+                int w = Math.Max(120, sidebarItems.ClientSize.Width - sidebarItems.Padding.Horizontal);
+                foreach (Control c in sidebarItems.Controls)
+                    c.Width = w;
             };
 
             // Botón cerrar sesión al fondo
             Panel logoutPanel = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 58,
+                Height = 62,
                 BackColor = Color.Transparent,
-                Padding = new Padding(0, 10, 0, 0)
+                Padding = new Padding(10, 8, 10, 10)
             };
-            SidebarItem btnLogout = new SidebarItem("\U0001F6AA", "Cerrar Sesión", CerrarSesion);
+            SidebarItem btnLogout = new SidebarItem("\U0001F6AA", "Cerrar Sesión", CerrarSesion, false, true);
+            btnLogout.Margin = new Padding(0);
+            btnLogout.Dock = DockStyle.Top;
             logoutPanel.Controls.Add(btnLogout);
             sidebar.Controls.Add(logoutPanel);
 
@@ -94,9 +82,10 @@ namespace SistemaPOS.Forms
             menuItems.Add(new SidebarItem("\U0001F4CB", "Mis Pedidos", () => { }, true));
             menuItems.Add(new SidebarItem("\U0001F4B3", "Terminal de Venta", () => AbrirForm(new TerminalVentaForm())));
             menuItems.Add(new SidebarItem("\U0001F4E6", "Consultar Stock", () => AbrirForm(new InventarioForm())));
+            menuItems.Add(new SidebarItem("\U0001F52C", "Diagnóstico Escáner", () => AbrirForm(new ScannerTestForm())));
 
-            for (int i = menuItems.Count - 1; i >= 0; i--)
-                sidebarItems.Controls.Add(menuItems[i]);
+            foreach (SidebarItem item in menuItems)
+                sidebarItems.Controls.Add(item);
 
             sidebar.Controls.Add(sidebarItems);
 
@@ -140,9 +129,22 @@ namespace SistemaPOS.Forms
                 Padding = new Padding(0, 0, 0, 10)
             };
 
-            pnlKPIs.Controls.Add(UITheme.CrearTarjetaKPI("Pedidos Hoy", "\U0001F4CB", UITheme.PrimaryColor, ref lblTotalPedidos));
-            pnlKPIs.Controls.Add(UITheme.CrearTarjetaKPI("Pendientes", "\u23F3", UITheme.WarningColor, ref lblPendientes));
-            pnlKPIs.Controls.Add(UITheme.CrearTarjetaKPI("Total Vendido", "\U0001F4B0", UITheme.SuccessColor, ref lblTotalVendido));
+            Panel card1 = UITheme.CrearTarjetaKPI("Pedidos Hoy", "📋", UITheme.PrimaryColor, ref lblTotalPedidos, 260);
+            Panel card2 = UITheme.CrearTarjetaKPI("Pendientes", "⏳", UITheme.WarningColor, ref lblPendientes, 260);
+            Panel card3 = UITheme.CrearTarjetaKPI("Total Vendido", "💰", UITheme.SuccessColor, ref lblTotalVendido, 260);
+
+            pnlKPIs.Controls.Add(card1);
+            pnlKPIs.Controls.Add(card2);
+            pnlKPIs.Controls.Add(card3);
+
+            pnlKPIs.Resize += (s, e) =>
+            {
+                int totalW = pnlKPIs.ClientSize.Width - 36;
+                int cardW = Math.Max(220, Math.Min(380, totalW / 3));
+                card1.Width = cardW;
+                card2.Width = cardW;
+                card3.Width = cardW;
+            };
 
             // Grid de pedidos
             Panel pnlGrid = new Panel

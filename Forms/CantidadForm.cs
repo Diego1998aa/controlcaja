@@ -32,13 +32,36 @@ namespace SistemaPOS.Forms
             txtCantidad.KeyPress += (s, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true; };
             txtCantidad.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) Confirmar(); };
             
-            Button btnOk = new Button { Text = "Aceptar", Location = new Point(100, 160), Size = new Size(130, 45), Font = new Font("Segoe UI", 11, FontStyle.Bold) };
-            UITheme.StyleButton(btnOk, UITheme.PrimaryColor);
+            RoundedButton btnOk = new RoundedButton
+            {
+                Text = "✔ Aceptar",
+                Location = new Point(95, 160),
+                Size = new Size(140, 46),
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
+                ButtonColor = UITheme.PrimaryColor,
+                HoverColor = UITheme.LightenColor(UITheme.PrimaryColor, 20),
+                PressColor = UITheme.DarkenColor(UITheme.PrimaryColor, 15),
+                Radius = 8,
+                DialogResult = DialogResult.OK
+            };
             btnOk.Click += (s, e) => Confirmar();
 
-            Button btnCancel = new Button { Text = "Cancelar", Location = new Point(250, 160), Size = new Size(130, 45), Font = new Font("Segoe UI", 11, FontStyle.Bold) };
-            UITheme.StyleButton(btnCancel, UITheme.ErrorColor);
+            RoundedButton btnCancel = new RoundedButton
+            {
+                Text = "✕ Cancelar",
+                Location = new Point(249, 160),
+                Size = new Size(140, 46),
+                Font = new Font("Segoe UI", 11, FontStyle.Bold),
+                ButtonColor = UITheme.DangerColor,
+                HoverColor = UITheme.LightenColor(UITheme.DangerColor, 20),
+                PressColor = UITheme.DarkenColor(UITheme.DangerColor, 15),
+                Radius = 8,
+                DialogResult = DialogResult.Cancel
+            };
             btnCancel.Click += (s, e) => { this.DialogResult = DialogResult.Cancel; this.Close(); };
+
+            this.AcceptButton = btnOk;
+            this.CancelButton = btnCancel;
 
             this.Controls.Add(lblProd);
             this.Controls.Add(lblCant);

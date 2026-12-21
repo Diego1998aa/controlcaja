@@ -70,10 +70,54 @@ namespace SistemaPOS.Services
                     Rol = row["Rol"].ToString(),
                     Activo = Convert.ToBoolean(row["Activo"]),
                     FechaCreacion = row["FechaCreacion"] != DBNull.Value ? Convert.ToDateTime(row["FechaCreacion"]) : DateTime.Now,
-                    UltimoAcceso = row["UltimoAcceso"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["UltimoAcceso"]) : null
+                    UltimoAcceso = row["UltimoAcceso"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(row["UltimoAcceso"]) : null,
+                    Pin = dt.Columns.Contains("Pin") && row["Pin"] != DBNull.Value ? row["Pin"].ToString() : "",
+                    CodigoCredencial = dt.Columns.Contains("CodigoCredencial") && row["CodigoCredencial"] != DBNull.Value ? row["CodigoCredencial"].ToString() : ""
                 });
             }
             return lista;
+        }
+
+        public static Usuario AutenticarPorPinOCredencial(string pinOCredencial)
+        {
+            if (string.IsNullOrWhiteSpace(pinOCredencial)) return null;
+            string val = pinOCredencial.Trim();
+
+            string query = @"SELECT * FROM Usuarios
+                             WHERE Activo = 1
+                               AND ((Pin IS NOT NULL AND Pin != '' AND Pin = @val)
+                                 OR (CodigoCredencial IS NOT NULL AND CodigoCredencial != '' AND CodigoCredencial = @val))
+                             LIMIT 1";
+            DataTable dt = DatabaseHelper.ExecuteQuery(query, new[] { new SQLiteParameter("@val", val) });
+            if (dt.Rows.Count == 0) return null;
+
+            DataRow row = dt.Rows[0];
+            var u = new Usuario
+            {
+                IdUsuario = Convert.ToInt32(row["IdUsuario"]),
+                NombreUsuario = row["NombreUsuario"].ToString(),
+                NombreCompleto = row["NombreCompleto"].ToString(),
+                Rol = row["Rol"].ToString(),
+                Activo = Convert.ToBoolean(row["Activo"]),
+                Pin = dt.Columns.Contains("Pin") && row["Pin"] != DBNull.Value ? row["Pin"].ToString() : "",
+                CodigoCredencial = dt.Columns.Contains("CodigoCredencial") && row["CodigoCredencial"] != DBNull.Value ? row["CodigoCredencial"].ToString() : ""
+            };
+
+            DatabaseHelper.ExecuteNonQuery("UPDATE Usuarios SET UltimoAcceso = CURRENT_TIMESTAMP WHERE IdUsuario = @id",
+                new[] { new SQLiteParameter("@id", u.IdUsuario) });
+
+            return u;
+        }
+
+        public static void ActualizarCredencialesTablet(int idUsuario, string pin, string codigoCredencial)
+        {
+            string sql = "UPDATE Usuarios SET Pin = @pin, CodigoCredencial = @cred WHERE IdUsuario = @id";
+            DatabaseHelper.ExecuteNonQuery(sql, new[]
+            {
+                new SQLiteParameter("@pin", string.IsNullOrWhiteSpace(pin) ? (object)DBNull.Value : pin.Trim()),
+                new SQLiteParameter("@cred", string.IsNullOrWhiteSpace(codigoCredencial) ? (object)DBNull.Value : codigoCredencial.Trim()),
+                new SQLiteParameter("@id", idUsuario)
+            });
         }
 
         public static bool CrearUsuario(string usuario, string password, string nombre, string rol)

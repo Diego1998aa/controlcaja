@@ -1,0 +1,90 @@
+==========================================
+  SISTEMA POS - GUIA DE PRUEBAS EN EL NEGOCIO
+==========================================
+
+Esta carpeta es 100% PORTABLE y contiene todo lo necesario
+para operar en el negocio. No requiere instalacion previa.
+
+REQUISITOS:
+- Windows 10 u 11 (o Windows 7/8 con .NET Framework 4.7.2+) en la PC de Caja.
+- Router Wi-Fi local en el negocio (no requiere internet, funciona 100% offline).
+- 2 a 3 tablets Android (o teléfonos móviles) para los vendedores en sala.
+
+ROLES Y CREDENCIALES POR DEFECTO:
+------------------------------------------
+1. Administrador / Supervisor:
+   Usuario: admin
+   Clave:   admin  (o admin123)
+   Funciones: Apertura/cierre de caja, inventario, reportes, usuarios, anular ventas, importador CSV.
+
+2. Cajera:
+   Usuario: cajera1
+   Clave:   1234
+   Funciones: Apertura de turno, cobrar pedidos pendientes de cola, caja chica, arqueo/cierre, conectar tablets.
+
+3. Vendedor:
+   Usuario: vendedor1
+   Clave:   1234
+   Funciones: Terminal de venta, escaneo rápido en tablet o PC, envío de pedidos a cola.
+
+==================================================
+  1. USO DE TABLETS ANDROID PARA LOS VENDEDORES
+==================================================
+1. En la PC de Caja Central:
+   - Inicie sesión en SistemaPOS.
+   - En la barra superior, presione el botón celeste:
+     [ 📱 TABLETS (F9) ] o vaya al menú lateral "Tablets Vendedores".
+   - Verá en pantalla un CÓDIGO QR grande y la dirección de red local (ej. http://192.168.1.45:5000).
+
+2. En las Tablets Android:
+   - Conecte cada tablet a la misma red Wi-Fi del negocio.
+   - Abra la app de Cámara o Google Chrome y apunte al CÓDIGO QR mostrado en la pantalla de la caja.
+   - Se abrirá al instante la App Web Táctil de Vendedor:
+     * En Google Chrome, pulse los 3 puntos (⋮) arriba a la derecha y elija "Agregar a la pantalla principal".
+       Esto creará un icono directo como si fuera una aplicación nativa.
+   - Cada vendedor selecciona su nombre en el menú superior (ej. Vendedor 1, Vendedor 2, Juan).
+   - Puede buscar productos por nombre, filtrar por categorías o escanear códigos con la cámara de la tablet.
+   - Presione [ 🚀 ENVIAR A CAJA ]:
+     * En la PC de la cajera sonará un timbre y el pedido aparecerá de inmediato en la lista de cobro con el total y mesa/nota.
+     * En la tablet aparecerá el número de pedido (ej. #12) para indicárselo al cliente.
+
+==================================================
+  2. COBRO EN CAJA CENTRAL (PUESTO DE COBRO)
+==================================================
+1. Al inicio del día: Clic en "ABRIR CAJA" e ingresar fondo inicial (ej. $50.000).
+2. Los pedidos que envían las tablets aparecen en la "Cola de Cobro" en tiempo real.
+3. Presionar ENTER / F10 o hacer doble clic en el pedido a cobrar.
+4. En la ventana de cobro:
+   - Efectivo: Ingrese monto entregado por el cliente para calcular vuelto exacto.
+   - Tarjeta: Ingrese código o voucher del POS (Transbank / Redelcom / Getnet).
+5. Clic en "CONFIRMAR PAGO":
+   - Descuenta automáticamente el stock de los productos.
+   - Emite el ticket térmico en la impresora configurada.
+
+==================================================
+  3. CONFIGURACIÓN DE IMPRESORA TÉRMICA (58mm / 80mm)
+==================================================
+1. Inicie sesión como Administrador y vaya a "Configuración" (icono de engranaje ⚙).
+2. En la sección "Impresora Térmica de Tickets":
+   - Seleccione su impresora instalada en Windows (ej. POS-58, POS-80, EPSON, Xprinter).
+   - Elija el ancho del papel: 58 mm o 80 mm.
+   - Marque la casilla "⚡ Impresión rápida silenciosa" para que las boletas salgan al instante sin abrir cuadros de diálogo.
+   - Presione [ 🖨️ Probar Ticket ] para verificar el corte y la alineación.
+
+==================================================
+  4. CARGA RÁPIDA DE INVENTARIO (EXCEL / CSV)
+==================================================
+1. Vaya a "Productos / Inventario" y presione el botón [ 📥 Importar CSV ].
+2. Puede presionar "Descargar Plantilla de Ejemplo" para obtener el formato exacto en Excel:
+   CodigoBarras;Nombre;PrecioVenta;PrecioCompra;Stock;StockMinimo;Categoria
+3. Cargue su archivo y presione "IMPORTAR AL INVENTARIO" para cargar todo el catálogo en 2 segundos.
+
+==================================================
+  5. CAJA CHICA Y CIERRE DE TURNO (ARQUEO CORTE Z)
+==================================================
+- Caja Chica: Botón [ 💸 CAJA CHICA ] para registrar compras menores o retiros.
+- Cierre de Turno: Botón [ 📊 ARQUEO Y CIERRE (F11) ].
+  * Muestra el efectivo esperado del sistema.
+  * Ingrese el conteo real (puede usar el desglose de billetes de $20.000 a monedas de $10 CLP).
+  * El sistema calcula la diferencia (Cuadrada, Sobrante o Faltante).
+  * Clic en "CERRAR TURNO (CORTE Z)" para imprimir el comprobante oficial de cuadratura.

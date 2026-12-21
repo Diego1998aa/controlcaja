@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <title>ZyncPOS Dueño - Resumen en Vivo</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162032;
+      --panel: #111827;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --accent: #38bdf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 26px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+    .login-card h1 { margin: 0 0 6px; font-size: 1.35rem; text-align: center; }
+    .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; text-align: center; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .field input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem; }
+    .btn { width: 100%; padding: 13px; border-radius: 10px; border: none; font-size: 1rem; font-weight: 700; cursor: pointer; background: var(--primary); color: #fff; }
+    .err { color: var(--danger); font-size: 0.85rem; min-height: 20px; margin-bottom: 8px; text-align: center; }
+
+    header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .brand { font-weight: 800; font-size: 1.05rem; }
+    .brand small { display: block; font-weight: 500; font-size: 0.75rem; color: var(--muted); }
+    .hdr-actions { display: flex; gap: 8px; }
+    .btn-sm { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    main { max-width: 900px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .kpi-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; margin: 4px 0 2px; color: var(--accent); }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+    .section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .section h3 { margin: 0 0 10px; font-size: 0.9rem; color: var(--accent); text-transform: uppercase; }
+    .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+    .row:last-child { border-bottom: none; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .pill.ok { background: rgba(16,185,129,0.2); color: #34d399; }
+    .pill.warn { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .pill.bad { background: rgba(239,68,68,0.2); color: #f87171; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>📊 ZyncPOS Dueño</h1>
+      <p>Acceso solo lectura para Supervisor / Administrador</p>
+      <div class="field">
+        <label>Usuario Supervisor</label>
+        <input id="txtUser" type="text" autocomplete="username" placeholder="admin">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input id="txtPass" type="password" autocomplete="current-password" placeholder="••••••">
+      </div>
+      <div id="loginErr" class="err"></div>
+      <button id="btnLogin" class="btn">Ingresar al Panel</button>
+    </div>
+  </div>
+
+  <div id="dashView" style="display:none;">
+    <header>
+      <div class="brand">
+        <span id="lblEmpresa">ZyncPOS</span>
+        <small id="lblSub">Cargando...</small>
+      </div>
+      <div class="hdr-actions">
+        <button id="btnRefresh" class="btn-sm">🔄</button>
+        <button id="btnLogout" class="btn-sm">Salir</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid-2">
+        <div class="kpi">
+          <div class="kpi-title">💰 Ventas Hoy</div>
+          <div id="vHoy" class="kpi-val">$0</div>
+          <div id="vHoySub" class="kpi-sub">0 ventas</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">📈 Utilidad Estimada Hoy</div>
+          <div id="uHoy" class="kpi-val" style="color:var(--success);">$0</div>
+          <div id="uHoySub" class="kpi-sub">Margen: 0%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">📉 Mermas (Hoy / Mes)</div>
+          <div id="mHoy" class="kpi-val" style="color:var(--danger);">$0</div>
+          <div id="mMesSub" class="kpi-sub">Mes: $0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-title">📅 Ventas Mes Actual</div>
+          <div id="vMes" class="kpi-val">$0</div>
+          <div id="vMesSub" class="kpi-sub">Utilidad: $0</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>💳 Medios de Pago Hoy</h3>
+        <div class="row"><span>💵 Efectivo</span><strong id="pEfec">$0</strong></div>
+        <div class="row"><span>💳 Tarjeta / Transbank</span><strong id="pTarj">$0</strong></div>
+        <div class="row"><span>📱 Transferencia</span><strong id="pTrans">$0</strong></div>
+      </div>
+
+      <div class="section">
+        <h3>🚨 Alertas de Inventario y Vencimientos</h3>
+        <div class="row"><span>🔴 Productos vencidos</span><strong id="aVenc">0</strong></div>
+        <div class="row"><span id="lblCrit">🟠 Por vencer</span><strong id="aCrit">0</strong></div>
+        <div class="row"><span id="lblPrev">⚠️ Preventivo</span><strong id="aPrev">0</strong></div>
+        <div class="row"><span>📦 Stock crítico / agotado</span><strong id="aStock">0</strong></div>
+      </div>
+
+      <div class="section">
+        <h3>🔐 Último Arqueo / Cierre de Caja</h3>
+        <div id="boxUltimoCierre" style="font-size:0.9rem; color:var(--muted);">Sin cierres registrados.</div>
+      </div>
+
+      <div class="section">
+        <h3>🏆 Top 5 Más Vendidos Hoy</h3>
+        <div id="boxTopHoy" style="font-size:0.9rem; color:var(--muted);">Sin ventas hoy.</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const clp = (n) => '$ ' + Math.round(Number(n || 0)).toLocaleString('es-CL');
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let token = localStorage.getItem('zync_dueno_token') || '';
+    let refreshTimer = null;
+
+    const loginView = document.getElementById('loginView');
+    const dashView = document.getElementById('dashView');
+    const loginErr = document.getElementById('loginErr');
+
+    async function doLogin() {
+      loginErr.textContent = '';
+      const usuario = document.getElementById('txtUser').value.trim();
+      const password = document.getElementById('txtPass').value;
+      if (!usuario || !password) { loginErr.textContent = 'Ingrese usuario y contraseña'; return; }
+      try {
+        const res = await fetch('/api/dueno/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, password })
+        });
+        const data = await res.json();
+        if (data.success && data.token) {
+          token = data.token;
+          localStorage.setItem('zync_dueno_token', token);
+          mostrarDashboard();
+        } else {
+          loginErr.textContent = data.mensaje || 'Credenciales inválidas';
+        }
+      } catch (e) {
+        loginErr.textContent = 'Error de conexión con ZyncPOS';
+      }
+    }
+
+    async function cargarResumen() {
+      if (!token) return mostrarLogin();
+      try {
+        const res = await fetch('/api/dueno/resumen?_t=' + Date.now(), {
+          headers: { 'X-Dueno-Token': token }
+        });
+        if (res.status === 401) return mostrarLogin();
+        const d = await res.json();
+        document.getElementById('lblEmpresa').textContent = d.empresa + ' — ' + d.sucursal;
+        document.getElementById('lblSub').innerHTML = (d.cajaAbierta ? '<span class="pill ok">Caja Abierta</span> ' : '<span class="pill warn">Caja Cerrada</span> ') + esc(d.horaServidor);
+
+        document.getElementById('vHoy').textContent = clp(d.hoy.ventasTotal);
+        document.getElementById('vHoySub').textContent = d.hoy.cantidadVentas + ' venta(s) | Ticket: ' + clp(d.hoy.ticketPromedio);
+        document.getElementById('uHoy').textContent = clp(d.hoy.utilidadEstimada);
+        document.getElementById('uHoySub').textContent = 'Margen: ' + d.hoy.margenPorc + '%';
+
+        document.getElementById('mHoy').textContent = clp(d.hoy.mermasCosto);
+        document.getElementById('mMesSub').textContent = 'Mes: ' + clp(d.mes.mermasCosto) + ' (' + d.mes.mermasPorc + '%)';
+
+        document.getElementById('vMes').textContent = clp(d.mes.ventasTotal);
+        document.getElementById('vMesSub').textContent = 'Utilidad: ' + clp(d.mes.utilidadEstimada) + ' | Descuadre mes: ' + clp(d.mes.descuadreAcumulado);
+
+        document.getElementById('pEfec').textContent = clp(d.hoy.efectivo);
+        document.getElementById('pTarj').textContent = clp(d.hoy.tarjeta);
+        document.getElementById('pTrans').textContent = clp(d.hoy.transferencia);
+
+        document.getElementById('aVenc').textContent = d.alertas.vencidos;
+        document.getElementById('lblCrit').textContent = '🟠 Por vencer (' + d.alertas.diasUrgente + 'd)';
+        document.getElementById('aCrit').textContent = d.alertas.criticos;
+        document.getElementById('lblPrev').textContent = '⚠️ Preventivo (' + d.alertas.diasPreventivo + 'd)';
+        document.getElementById('aPrev').textContent = d.alertas.preventivos;
+        document.getElementById('aStock').textContent = d.alertas.stockCritico;
+
+        const uc = d.ultimoCierre;
+        document.getElementById('boxUltimoCierre').innerHTML = uc
+          ? `<div class="row"><span>Turno #${uc.idTurno} (${esc(uc.cajero)})</span><strong>${esc(uc.fechaCierre)}</strong></div>` +
+            `<div class="row"><span>Esperado vs. Contado</span><strong>${clp(uc.esperado)} / ${clp(uc.real)}</strong></div>` +
+            `<div class="row"><span>Diferencia</span><strong style="color:${uc.diferencia < 0 ? 'var(--danger)' : 'var(--success)'};">${clp(uc.diferencia)}</strong></div>`
+          : 'Sin cierres registrados.';
+
+        const top = d.topVendidosHoy || [];
+        document.getElementById('boxTopHoy').innerHTML = top.length
+          ? top.map(t => `<div class="row"><span>${esc(t.nombre)} (x${t.unidades})</span><strong>${clp(t.total)}</strong></div>`).join('')
+          : 'Sin ventas registradas hoy.';
+      } catch (e) {}
+    }
+
+    function mostrarLogin() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      token = '';
+      localStorage.removeItem('zync_dueno_token');
+      dashView.style.display = 'none';
+      loginView.style.display = 'flex';
+    }
+
+    function mostrarDashboard() {
+      loginView.style.display = 'none';
+      dashView.style.display = 'block';
+      cargarResumen();
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(cargarResumen, 30000);
+    }
+
+    document.getElementById('btnLogin').addEventListener('click', doLogin);
+    document.getElementById('txtPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+    document.getElementById('btnRefresh').addEventListener('click', cargarResumen);
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      try { await fetch('/api/dueno/logout', { method: 'POST', headers: { 'X-Dueno-Token': token } }); } catch(e){}
+      mostrarLogin();
+    });
+
+    if (token) mostrarDashboard();
+  </script>
+</body>
+</html>

@@ -12,22 +12,28 @@ namespace SistemaPOS.Services
         /// <summary>
         /// Crea un nuevo pedido en estado PENDIENTE.
         /// </summary>
-        public static int CrearPedido(int idVendedor, List<ItemVenta> items, int? idCliente = null)
+        public static int CrearPedido(int idVendedor, List<ItemVenta> items, int? idCliente = null, string nota = null, string puesto = null)
         {
             int idPedido = 0;
             decimal total = 0;
-            foreach (var item in items) total += item.Subtotal;
-
-            using (var conn = DatabaseHelper.GetConnection())
+            int cantItems = 0;
+            foreach (var item in items)
             {
-                conn.Open();
-                using (var trans = conn.BeginTransaction())
+                total += item.Subtotal;
+                cantItems += item.Cantidad;
+            }
+
+            lock (DatabaseHelper.WriteLock)
+            {
+                using (var conn = DatabaseHelper.GetOpenConnection())
                 {
+                    using (var trans = conn.BeginTransaction())
+                    {
                     try
                     {
                         // 1. Insertar Cabecera del Pedido
-                        string sqlPedido = @"INSERT INTO Pedidos (IdUsuarioVendedor, IdCliente, Total, Estado, Fecha) 
-                                           VALUES (@vendedor, @cliente, @total, 'PENDIENTE', CURRENT_TIMESTAMP);
+                        string sqlPedido = @"INSERT INTO Pedidos (IdUsuarioVendedor, IdCliente, Total, Estado, Fecha, Nota, Puesto, CantidadItems) 
+                                           VALUES (@vendedor, @cliente, @total, 'PENDIENTE', datetime('now', 'localtime'), @nota, @puesto, @cantItems);
                                            SELECT last_insert_rowid();";
                         
                         using (var cmd = new SQLiteCommand(sqlPedido, conn, trans))
@@ -35,6 +41,9 @@ namespace SistemaPOS.Services
                             cmd.Parameters.AddWithValue("@vendedor", idVendedor);
                             cmd.Parameters.AddWithValue("@cliente", idCliente ?? (object)DBNull.Value);
                             cmd.Parameters.AddWithValue("@total", total);
+                            cmd.Parameters.AddWithValue("@nota", string.IsNullOrWhiteSpace(nota) ? (object)DBNull.Value : nota.Trim());
+                            cmd.Parameters.AddWithValue("@puesto", string.IsNullOrWhiteSpace(puesto) ? (object)DBNull.Value : puesto.Trim());
+                            cmd.Parameters.AddWithValue("@cantItems", cantItems);
                             idPedido = Convert.ToInt32(cmd.ExecuteScalar());
                         }
 
@@ -64,20 +73,27 @@ namespace SistemaPOS.Services
                     }
                 }
             }
+            }
             return idPedido;
         }
 
         /// <summary>
-        /// Obtiene todos los pedidos con estado PENDIENTE.
+        /// Obtiene todos los pedidos en cola (PENDIENTE o EN_COBRO) con vista previa de productos.
         /// </summary>
         public static List<Pedido> ObtenerPendientes()
         {
             var lista = new List<Pedido>();
-            string sql = @"SELECT p.*, u.NombreUsuario 
-                           FROM Pedidos p 
-                           LEFT JOIN Usuarios u ON p.IdUsuarioVendedor = u.IdUsuario 
-                           WHERE p.Estado = 'PENDIENTE' 
-                           ORDER BY p.Fecha DESC";
+            string sql = @"SELECT p.*,
+                                  COALESCE(NULLIF(u.NombreCompleto, ''), u.NombreUsuario) as NombreVendedorFinal,
+                                  COALESCE(NULLIF(p.CantidadItems, 0), (SELECT COALESCE(SUM(dp2.Cantidad), 0) FROM Detalle_Pedido dp2 WHERE dp2.IdPedido = p.IdPedido)) as CantItemsCalc,
+                                  (SELECT GROUP_CONCAT(pr.Nombre || ' x' || dp.Cantidad, ', ')
+                                   FROM Detalle_Pedido dp
+                                   JOIN Productos pr ON dp.IdProducto = pr.IdProducto
+                                   WHERE dp.IdPedido = p.IdPedido) as ResumenProds
+                           FROM Pedidos p
+                           LEFT JOIN Usuarios u ON p.IdUsuarioVendedor = u.IdUsuario
+                           WHERE p.Estado IN ('PENDIENTE', 'EN_COBRO')
+                           ORDER BY p.Fecha ASC";
 
             DataTable dt = DatabaseHelper.ExecuteQuery(sql);
             foreach (DataRow row in dt.Rows)
@@ -90,10 +106,32 @@ namespace SistemaPOS.Services
                     Fecha = Convert.ToDateTime(row["Fecha"]),
                     Total = Convert.ToDecimal(row["Total"]),
                     Estado = row["Estado"].ToString(),
-                    NombreVendedor = row["NombreUsuario"].ToString()
+                    NombreVendedor = row["NombreVendedorFinal"] != DBNull.Value ? row["NombreVendedorFinal"].ToString() : "Vendedor",
+                    Nota = row.Table.Columns.Contains("Nota") && row["Nota"] != DBNull.Value ? row["Nota"].ToString() : "",
+                    Puesto = row.Table.Columns.Contains("Puesto") && row["Puesto"] != DBNull.Value ? row["Puesto"].ToString() : "Caja",
+                    CantidadItems = row["CantItemsCalc"] != DBNull.Value ? Convert.ToInt32(row["CantItemsCalc"]) : 0,
+                    ResumenProductos = row["ResumenProds"] != DBNull.Value ? row["ResumenProds"].ToString() : ""
                 });
             }
             return lista;
+        }
+
+        /// <summary>
+        /// Toma un pedido PENDIENTE y lo marca EN_COBRO atómicamente para evitar cobros duplicados.
+        /// </summary>
+        public static bool TomarPedidoParaCobro(int idPedido)
+        {
+            string sql = "UPDATE Pedidos SET Estado = 'EN_COBRO' WHERE IdPedido = @id AND Estado = 'PENDIENTE'";
+            return DatabaseHelper.ExecuteNonQuery(sql, new[] { new SQLiteParameter("@id", idPedido) }) > 0;
+        }
+
+        /// <summary>
+        /// Libera un pedido EN_COBRO devolviéndolo a PENDIENTE si la cajera cancela el cobro.
+        /// </summary>
+        public static bool LiberarPedidoEnCobro(int idPedido)
+        {
+            string sql = "UPDATE Pedidos SET Estado = 'PENDIENTE' WHERE IdPedido = @id AND Estado = 'EN_COBRO'";
+            return DatabaseHelper.ExecuteNonQuery(sql, new[] { new SQLiteParameter("@id", idPedido) }) > 0;
         }
 
         /// <summary>
@@ -115,11 +153,12 @@ namespace SistemaPOS.Services
                     IdCliente = row["IdCliente"] != DBNull.Value ? Convert.ToInt32(row["IdCliente"]) : (int?)null,
                     Fecha = Convert.ToDateTime(row["Fecha"]),
                     Total = Convert.ToDecimal(row["Total"]),
-                    Estado = row["Estado"].ToString()
+                    Estado = row["Estado"].ToString(),
+                    Nota = row.Table.Columns.Contains("Nota") && row["Nota"] != DBNull.Value ? row["Nota"].ToString() : ""
                 };
 
                 // Cargar detalles
-                string sqlDet = @"SELECT dp.*, p.Nombre, p.CodigoBarras, p.SKU 
+                string sqlDet = @"SELECT dp.*, p.Nombre, p.CodigoBarras, p.SKU, p.StockActual 
                                   FROM Detalle_Pedido dp 
                                   JOIN Productos p ON dp.IdProducto = p.IdProducto 
                                   WHERE dp.IdPedido = @id";
@@ -139,8 +178,9 @@ namespace SistemaPOS.Services
                         { 
                             IdProducto = Convert.ToInt32(r["IdProducto"]),
                             Nombre = r["Nombre"].ToString(),
-                            CodigoBarras = r["CodigoBarras"].ToString(),
-                            SKU = r["SKU"].ToString(),
+                            CodigoBarras = r["CodigoBarras"] != DBNull.Value ? r["CodigoBarras"].ToString() : "",
+                            SKU = r["SKU"] != DBNull.Value ? r["SKU"].ToString() : "",
+                            StockActual = r["StockActual"] != DBNull.Value ? Convert.ToInt32(r["StockActual"]) : 0,
                             PrecioVenta = Convert.ToDecimal(r["PrecioUnitario"]) // Precio al momento del pedido
                         }
                     });
@@ -150,11 +190,11 @@ namespace SistemaPOS.Services
         }
 
         /// <summary>
-        /// Cambia el estado de un pedido a CANCELADO.
+        /// Cambia el estado de un pedido a CANCELADO (solo si está PENDIENTE).
         /// </summary>
         public static bool CancelarPedido(int idPedido)
         {
-            string sql = "UPDATE Pedidos SET Estado = 'CANCELADO' WHERE IdPedido = @id";
+            string sql = "UPDATE Pedidos SET Estado = 'CANCELADO' WHERE IdPedido = @id AND Estado IN ('PENDIENTE', 'EN_COBRO')";
             return DatabaseHelper.ExecuteNonQuery(sql, new[] { new SQLiteParameter("@id", idPedido) }) > 0;
         }
 

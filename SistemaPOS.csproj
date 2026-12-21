@@ -7,11 +7,12 @@
     <ProjectGuid>{A1B2C3D4-E5F6-4789-0000-000000000000}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>SistemaPOS</RootNamespace>
-    <AssemblyName>SistemaPOS</AssemblyName>
+    <AssemblyName>ZyncPOS</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
     <Deterministic>true</Deterministic>
+    <ApplicationIcon>Resources\zyncpos.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -48,8 +49,25 @@
     <Reference Include="PresentationCore" />
     <Reference Include="System.Xml" />
     <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Data.SQLite">
       <HintPath>$(UserProfile)\.nuget\packages\stub.system.data.sqlite.core.netframework\1.0.118\lib\net46\System.Data.SQLite.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="AForge">
+      <HintPath>lib\AForge.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="AForge.Video">
+      <HintPath>lib\AForge.Video.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="AForge.Video.DirectShow">
+      <HintPath>lib\AForge.Video.DirectShow.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="zxing">
+      <HintPath>lib\zxing.dll</HintPath>
       <Private>True</Private>
     </Reference>
   </ItemGroup>
@@ -65,11 +83,28 @@
     <Compile Include="Models\PedidoService.cs" />
     <Compile Include="Services\UsuarioService.cs" />
     <Compile Include="Services\ProductoService.cs" />
+    <Compile Include="Services\MermaService.cs" />
+    <Compile Include="Services\KpiService.cs" />
     <Compile Include="Services\VentaService.cs" />
+    <Compile Include="Services\CajaService.cs" />
+    <Compile Include="Services\TicketPrinterService.cs" />
+    <Compile Include="Services\TimbreElectronicoService.cs" />
     <Compile Include="Forms\LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\AperturaCajaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\MovimientoCajaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ArqueoCierreCajaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\HistorialTurnosForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\PuntoVentaForm.cs">
@@ -87,10 +122,19 @@
     <Compile Include="Forms\ReportesForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\DetalleVentaModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TimbreElectronicoModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\UsuariosForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\AjustarStockForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\HistorialMermasForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\CantidadForm.cs">
@@ -108,15 +152,53 @@
     <Compile Include="Forms\HistorialMovimientosForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Helpers\BarcodeHelper.cs" />
+    <Compile Include="Helpers\RutHelper.cs" />
+    <Compile Include="Helpers\RawPrinterHelper.cs" />
+    <Compile Include="Services\ClienteService.cs" />
+    <Compile Include="Services\TransbankPosService.cs" />
+    <Compile Include="Services\BackupService.cs" />
+    <Compile Include="Services\AuditoriaService.cs" />
+    <Compile Include="Forms\BuscarClienteModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TransbankCobroModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\HistorialAuditoriaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\CameraScannerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ScannerTestForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Services\TabletServerService.cs" />
+    <Compile Include="Forms\ConectarTabletsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\ImportarProductosForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\AutorizacionSupervisorModal.cs">
+      <SubType>Form</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="AForge.Video" Version="2.2.5" />
+    <PackageReference Include="AForge.Video.DirectShow" Version="2.2.5" />
     <PackageReference Include="System.Data.SQLite">
       <Version>1.0.118</Version>
     </PackageReference>
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Resources\logo.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    <Content Include="Resources\**\*">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Web\**\*">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

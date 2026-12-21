@@ -30,7 +30,12 @@ namespace SistemaPOS.Forms
 
         private void InitializeComponent()
         {
-            this.Size = new Size(1000, 650);
+            this.Size = new Size(1000, 620);
+            this.MinimumSize = new Size(880, 500);
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.FormBorderStyle = FormBorderStyle.Sizable;
+            this.MaximizeBox = true;
+            this.MinimizeBox = true;
             UITheme.ApplyTheme(this);
 
             // HEADER BAR
@@ -41,13 +46,14 @@ namespace SistemaPOS.Forms
 
             RoundedButton btnNuevo = new RoundedButton
             {
-                Text = "➕ NUEVO USUARIO",
-                Location = new Point(820, 10),
-                Size = new Size(160, 40),
+                Text = "+ NUEVO USUARIO",
+                Size = new Size(185, 40),
                 BackColor = UITheme.PrimaryColor,
                 ForeColor = Color.White
             };
             btnNuevo.Click += BtnNuevoUsuario_Click;
+            panelTop.Resize += (s, e) => btnNuevo.Location = new Point(panelTop.Width - btnNuevo.Width - 20, 10);
+            btnNuevo.Location = new Point(panelTop.Width - btnNuevo.Width - 20, 10);
             panelTop.Controls.Add(btnNuevo);
 
             // DataGridView de usuarios
@@ -71,9 +77,9 @@ namespace SistemaPOS.Forms
 
             RoundedButton btnEditar = new RoundedButton
             {
-                Text = "✏ EDITAR",
-                Location = new Point(20, 15),
-                Size = new Size(140, 40),
+                Text = "✏️ EDITAR",
+                Location = new Point(20, 14),
+                Size = new Size(125, 42),
                 BackColor = UITheme.WarningColor
             };
             btnEditar.Click += BtnEditar_Click;
@@ -81,9 +87,9 @@ namespace SistemaPOS.Forms
 
             RoundedButton btnPassword = new RoundedButton
             {
-                Text = "🔑 CAMBIAR CONTRASEÑA",
-                Location = new Point(170, 15),
-                Size = new Size(220, 40),
+                Text = "🔑 CAMBIAR CLAVE",
+                Location = new Point(155, 14),
+                Size = new Size(165, 42),
                 BackColor = UITheme.InfoColor
             };
             btnPassword.Click += BtnCambiarPassword_Click;
@@ -92,8 +98,8 @@ namespace SistemaPOS.Forms
             btnDesactivarReactivar = new RoundedButton
             {
                 Text = "DESACTIVAR",
-                Location = new Point(400, 15),
-                Size = new Size(160, 40),
+                Location = new Point(330, 14),
+                Size = new Size(145, 42),
                 BackColor = UITheme.ErrorColor
             };
             btnDesactivarReactivar.Click += BtnDesactivarReactivar_Click;
@@ -101,12 +107,13 @@ namespace SistemaPOS.Forms
 
             RoundedButton btnActualizar = new RoundedButton
             {
-                Text = "↻ ACTUALIZAR",
-                Location = new Point(820, 15),
-                Size = new Size(160, 40),
+                Text = "⟳ ACTUALIZAR",
+                Size = new Size(145, 42),
                 BackColor = UITheme.AccentColor
             };
             btnActualizar.Click += (s, e) => CargarUsuarios();
+            panelBottom.Resize += (s, e) => btnActualizar.Location = new Point(panelBottom.Width - btnActualizar.Width - 20, 14);
+            btnActualizar.Location = new Point(panelBottom.Width - btnActualizar.Width - 20, 14);
             panelBottom.Controls.Add(btnActualizar);
 
             // Orden correcto para WinForms Docking: Fill primero, luego Bottom, luego Top
@@ -124,17 +131,21 @@ namespace SistemaPOS.Forms
             dgvUsuarios.Columns.Add("Usuario", "Usuario");
             dgvUsuarios.Columns.Add("NombreCompleto", "Nombre Completo");
             dgvUsuarios.Columns.Add("Rol", "Rol");
-            dgvUsuarios.Columns.Add("FechaCreacion", "Fecha Creación");
+            dgvUsuarios.Columns.Add("Pin", "PIN Tablet");
+            dgvUsuarios.Columns.Add("Credencial", "Credencial");
+            dgvUsuarios.Columns.Add("FechaCreacion", "Creación");
             dgvUsuarios.Columns.Add("UltimoAcceso", "Último Acceso");
             dgvUsuarios.Columns.Add("Estado", "Estado");
 
-            dgvUsuarios.Columns[0].Width = 50;
             dgvUsuarios.Columns[0].Visible = false;
-            dgvUsuarios.Columns[1].Width = 120;
-            dgvUsuarios.Columns[3].Width = 100;
-            dgvUsuarios.Columns[4].Width = 130;
-            dgvUsuarios.Columns[5].Width = 150;
-            dgvUsuarios.Columns[6].Width = 80;
+            dgvUsuarios.Columns[1].FillWeight = 13;
+            dgvUsuarios.Columns[2].FillWeight = 22;
+            dgvUsuarios.Columns[3].FillWeight = 11;
+            dgvUsuarios.Columns[4].FillWeight = 10;
+            dgvUsuarios.Columns[5].FillWeight = 12;
+            dgvUsuarios.Columns[6].FillWeight = 11;
+            dgvUsuarios.Columns[7].FillWeight = 13;
+            dgvUsuarios.Columns[8].FillWeight = 8;
             dgvUsuarios.DoubleClick += DgvUsuarios_DoubleClick;
         }
 
@@ -165,13 +176,15 @@ namespace SistemaPOS.Forms
                     usuarioDisplay,
                     u.NombreCompleto,
                     u.Rol,
+                    string.IsNullOrEmpty(u.Pin) ? "—" : "••••",
+                    string.IsNullOrEmpty(u.CodigoCredencial) ? "—" : u.CodigoCredencial,
                     u.FechaCreacion.ToString("dd/MM/yyyy"),
                     ultimoAcceso,
                     estado
                 );
 
-                dgvUsuarios.Rows[index].Cells[6].Style.ForeColor = colorEstado;
-                dgvUsuarios.Rows[index].Cells[6].Style.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+                dgvUsuarios.Rows[index].Cells[8].Style.ForeColor = colorEstado;
+                dgvUsuarios.Rows[index].Cells[8].Style.Font = new Font("Segoe UI", 9, FontStyle.Bold);
 
                 // Filas de Supervisor: fondo dorado oscuro + texto dorado
                 if (esSupervisor)
@@ -360,7 +373,7 @@ namespace SistemaPOS.Forms
         private const int MinLongitudPassword = 6;
 
         private int? idUsuario;
-        private TextBox txtUsuario, txtNombreCompleto, txtPassword, txtConfirmarPassword;
+        private TextBox txtUsuario, txtNombreCompleto, txtPassword, txtConfirmarPassword, txtPinTablet, txtCodigoCredencial;
         private ComboBox cboRol;
         private CheckBox chkActivo;
         private Label lblFechaCreacion, lblUltimoAcceso;
@@ -379,7 +392,8 @@ namespace SistemaPOS.Forms
         private void InitializeComponent()
         {
             this.Text = idUsuario.HasValue ? "Editar Usuario" : "Nuevo Usuario";
-            this.Size = new Size(540, idUsuario.HasValue ? 650 : 580);
+            this.Size = new Size(560, idUsuario.HasValue ? 650 : 620);
+            this.MinimumSize = new Size(540, 560);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -392,18 +406,18 @@ namespace SistemaPOS.Forms
                 idUsuario.HasValue ? "Editar Usuario" : "Nuevo Usuario",
                 idUsuario.HasValue ? "Modificar información del usuario" : "Crear nuevo usuario del sistema"
             );
-            this.Controls.Add(header);
 
-            // Panel con scroll
+            // Panel con scroll (Dock.Fill)
             Panel panelContenido = new Panel
             {
-                Location = new Point(20, 90),
-                Size = new Size(480, idUsuario.HasValue ? 480 : 420),
+                Dock = DockStyle.Fill,
                 BackColor = UITheme.DarkBackground,
+                Padding = new Padding(24, 14, 24, 14),
                 AutoScroll = true
             };
 
-            int y = 10;
+            int y = 12;
+            int fullW = 480;
 
             // SECCIÓN: DATOS DE CUENTA
             Label lblSeccionCuenta = new Label
@@ -411,35 +425,35 @@ namespace SistemaPOS.Forms
                 Text = "— DATOS DE CUENTA",
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
                 ForeColor = UITheme.AccentColor,
-                Location = new Point(0, y),
+                Location = new Point(24, y),
                 AutoSize = true
             };
             panelContenido.Controls.Add(lblSeccionCuenta);
-            y += 30;
+            y += 28;
 
-            panelContenido.Controls.Add(CrearLabel("Usuario (inicio de sesión):", 0, y));
-            txtUsuario = CrearTextBox(0, y + 22, 460);
+            panelContenido.Controls.Add(CrearLabel("Usuario (inicio de sesión):", 24, y));
+            txtUsuario = CrearTextBox(24, y + 22, fullW);
             txtUsuario.Enabled = !idUsuario.HasValue;
             txtUsuario.MaxLength = MaxLongitudUsuario;
             panelContenido.Controls.Add(txtUsuario);
-            y += 60;
+            y += 58;
 
             if (!idUsuario.HasValue)
             {
-                panelContenido.Controls.Add(CrearLabel(string.Format("Contraseña (mínimo {0} caracteres):", MinLongitudPassword), 0, y));
-                txtPassword = CrearTextBox(0, y + 22, 460);
+                panelContenido.Controls.Add(CrearLabel(string.Format("Contraseña (mínimo {0} caracteres):", MinLongitudPassword), 24, y));
+                txtPassword = CrearTextBox(24, y + 22, fullW);
                 txtPassword.UseSystemPasswordChar = true;
                 panelContenido.Controls.Add(txtPassword);
-                y += 60;
+                y += 58;
 
-                panelContenido.Controls.Add(CrearLabel("Confirmar contraseña:", 0, y));
-                txtConfirmarPassword = CrearTextBox(0, y + 22, 460);
+                panelContenido.Controls.Add(CrearLabel("Confirmar contraseña:", 24, y));
+                txtConfirmarPassword = CrearTextBox(24, y + 22, fullW);
                 txtConfirmarPassword.UseSystemPasswordChar = true;
                 panelContenido.Controls.Add(txtConfirmarPassword);
-                y += 60;
+                y += 58;
             }
 
-            y += 10;
+            y += 8;
 
             // SECCIÓN: DATOS PERSONALES
             Label lblSeccionPersonal = new Label
@@ -447,30 +461,43 @@ namespace SistemaPOS.Forms
                 Text = "— DATOS PERSONALES Y ROL",
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
                 ForeColor = UITheme.AccentColor,
-                Location = new Point(0, y),
+                Location = new Point(24, y),
                 AutoSize = true
             };
             panelContenido.Controls.Add(lblSeccionPersonal);
-            y += 30;
+            y += 28;
 
-            panelContenido.Controls.Add(CrearLabel("Nombre completo:", 0, y));
-            txtNombreCompleto = CrearTextBox(0, y + 22, 460);
+            panelContenido.Controls.Add(CrearLabel("Nombre completo:", 24, y));
+            txtNombreCompleto = CrearTextBox(24, y + 22, fullW);
             panelContenido.Controls.Add(txtNombreCompleto);
-            y += 60;
+            y += 58;
 
-            panelContenido.Controls.Add(CrearLabel("Rol:", 0, y));
+            panelContenido.Controls.Add(CrearLabel("Rol:", 24, y));
             cboRol = new ComboBox
             {
                 Font = UITheme.FontRegular,
-                Location = new Point(0, y + 22),
-                Size = new Size(460, 28),
+                Location = new Point(24, y + 22),
+                Size = new Size(fullW, 28),
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
             UITheme.StyleComboBox(cboRol);
             cboRol.Items.AddRange(RolesPermisos.ObtenerRolesDisponibles().ToArray());
             cboRol.SelectedIndex = 0;
             panelContenido.Controls.Add(cboRol);
-            y += 60;
+            y += 58;
+
+            // Dos columnas bien separadas con etiquetas cortas que no se solapan
+            panelContenido.Controls.Add(CrearLabel("PIN Tablet (4 dígitos, opcional):", 24, y));
+            txtPinTablet = CrearTextBox(24, y + 22, 225);
+            txtPinTablet.MaxLength = 8;
+            txtPinTablet.KeyPress += (s, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true; };
+            panelContenido.Controls.Add(txtPinTablet);
+
+            panelContenido.Controls.Add(CrearLabel("Credencial Barra (opcional):", 274, y));
+            txtCodigoCredencial = CrearTextBox(274, y + 22, 230);
+            txtCodigoCredencial.MaxLength = 40;
+            panelContenido.Controls.Add(txtCodigoCredencial);
+            y += 64;
 
             if (idUsuario.HasValue)
             {
@@ -479,18 +506,18 @@ namespace SistemaPOS.Forms
                     Text = "Usuario activo",
                     Font = UITheme.FontRegular,
                     ForeColor = UITheme.TextPrimary,
-                    Location = new Point(0, y),
+                    Location = new Point(24, y),
                     AutoSize = true,
                     Checked = true
                 };
                 panelContenido.Controls.Add(chkActivo);
-                y += 40;
+                y += 34;
 
                 lblFechaCreacion = new Label
                 {
                     Font = UITheme.FontSmall,
                     ForeColor = UITheme.TextMuted,
-                    Location = new Point(0, y),
+                    Location = new Point(24, y),
                     AutoSize = true
                 };
                 panelContenido.Controls.Add(lblFechaCreacion);
@@ -500,49 +527,67 @@ namespace SistemaPOS.Forms
                 {
                     Font = UITheme.FontSmall,
                     ForeColor = UITheme.TextMuted,
-                    Location = new Point(0, y),
+                    Location = new Point(24, y),
                     AutoSize = true
                 };
                 panelContenido.Controls.Add(lblUltimoAcceso);
-                y += 35;
+                y += 32;
 
                 RoundedButton btnCambiarPass = new RoundedButton
                 {
-                    Text = "🔑 CAMBIAR CONTRASEÑA",
-                    Location = new Point(0, y),
+                    Text = "CAMBIAR CLAVE",
+                    Location = new Point(24, y),
                     Size = new Size(220, 36),
                     BackColor = UITheme.InfoColor
                 };
                 btnCambiarPass.Click += BtnCambiarPasswordEnEditor_Click;
                 panelContenido.Controls.Add(btnCambiarPass);
+                y += 46;
             }
 
-            this.Controls.Add(panelContenido);
+            // Espaciador final para scroll cómodo
+            panelContenido.Controls.Add(new Panel { Location = new Point(0, y), Size = new Size(10, 10) });
 
-            // Botones Guardar / Cancelar
+            // Footer fijo abajo (nunca tapado por el scroll)
+            Panel pnlFooter = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 64,
+                BackColor = UITheme.PanelBackground
+            };
+            pnlFooter.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(pen, 0, 0, pnlFooter.Width, 0);
+            };
+
             RoundedButton btnGuardar = new RoundedButton
             {
-                Text = "💾 GUARDAR",
-                Location = new Point(250, this.ClientSize.Height - 60),
-                Size = new Size(120, 40),
+                Text = "✔ GUARDAR",
+                Location = new Point(260, 11),
+                Size = new Size(132, 42),
                 BackColor = UITheme.SuccessColor
             };
             btnGuardar.Click += BtnGuardar_Click;
-            this.Controls.Add(btnGuardar);
+            pnlFooter.Controls.Add(btnGuardar);
 
             RoundedButton btnCancelar = new RoundedButton
             {
-                Text = "CANCELAR",
-                Location = new Point(380, this.ClientSize.Height - 60),
-                Size = new Size(120, 40),
+                Text = "✕ CANCELAR",
+                Location = new Point(402, 11),
+                Size = new Size(132, 42),
                 BackColor = UITheme.ErrorColor
             };
             btnCancelar.Click += (s, e) => { this.DialogResult = DialogResult.Cancel; this.Close(); };
-            this.Controls.Add(btnCancelar);
+            pnlFooter.Controls.Add(btnCancelar);
 
-            // AcceptButton y CancelButton requieren IButtonControl, no compatible con RoundedButton
-            // this.AcceptButton = btnGuardar;
-            // this.CancelButton = btnCancelar;
+            // Orden estricto de Dock: Fill primero, luego Bottom, luego Top
+            this.Controls.Add(panelContenido);
+            this.Controls.Add(pnlFooter);
+            this.Controls.Add(header);
+
+            this.AcceptButton = btnGuardar;
+            this.CancelButton = btnCancelar;
         }
 
         private Label CrearLabel(string texto, int x, int y)
@@ -580,6 +625,8 @@ namespace SistemaPOS.Forms
                 txtNombreCompleto.Text = usuario.NombreCompleto;
                 var idx = cboRol.Items.IndexOf(usuario.Rol);
                 cboRol.SelectedIndex = idx >= 0 ? idx : 0;
+                if (txtPinTablet != null) txtPinTablet.Text = usuario.Pin ?? "";
+                if (txtCodigoCredencial != null) txtCodigoCredencial.Text = usuario.CodigoCredencial ?? "";
                 if (chkActivo != null)
                     chkActivo.Checked = usuario.Activo;
                 if (lblFechaCreacion != null)
@@ -667,6 +714,11 @@ namespace SistemaPOS.Forms
                     bool exito = UsuarioService.CrearUsuario(usuario, txtPassword.Text, nombreCompleto, cboRol.SelectedItem.ToString());
                     if (exito)
                     {
+                        var creado = UsuarioService.ObtenerTodosLosUsuarios().Find(u => u.NombreUsuario == usuario);
+                        if (creado != null)
+                        {
+                            UsuarioService.ActualizarCredencialesTablet(creado.IdUsuario, txtPinTablet.Text, txtCodigoCredencial.Text);
+                        }
                         this.DialogResult = DialogResult.OK;
                         this.Close();
                     }
@@ -687,6 +739,7 @@ namespace SistemaPOS.Forms
                 bool exito = UsuarioService.ActualizarUsuario(idUsuario.Value, nombreCompleto, cboRol.SelectedItem.ToString(), chkActivo.Checked);
                 if (exito)
                 {
+                    UsuarioService.ActualizarCredencialesTablet(idUsuario.Value, txtPinTablet.Text, txtCodigoCredencial.Text);
                     this.DialogResult = DialogResult.OK;
                     this.Close();
                 }
@@ -785,9 +838,9 @@ namespace SistemaPOS.Forms
             // Botones
             RoundedButton btnGuardar = new RoundedButton
             {
-                Text = "💾 CAMBIAR",
-                Location = new Point(200, 320),
-                Size = new Size(140, 40),
+                Text = "✔ CAMBIAR",
+                Location = new Point(100, 320),
+                Size = new Size(140, 42),
                 BackColor = UITheme.SuccessColor
             };
             btnGuardar.Click += BtnGuardar_Click;
@@ -795,13 +848,16 @@ namespace SistemaPOS.Forms
 
             RoundedButton btnCancelar = new RoundedButton
             {
-                Text = "CANCELAR",
-                Location = new Point(350, 320),
-                Size = new Size(120, 40),
+                Text = "✕ CANCELAR",
+                Location = new Point(255, 320),
+                Size = new Size(130, 42),
                 BackColor = UITheme.ErrorColor
             };
             btnCancelar.Click += (s, e) => this.DialogResult = DialogResult.Cancel;
             this.Controls.Add(btnCancelar);
+
+            this.AcceptButton = btnGuardar;
+            this.CancelButton = btnCancelar;
         }
 
         private void BtnGuardar_Click(object sender, EventArgs e)

@@ -24,6 +24,9 @@ namespace SistemaPOS.Models
         CambiarContraseñas,        // Cambiar contraseña de otros usuarios
         CambiarPropiaContraseña,   // Solo cambiar propia contraseña
 
+        // Permisos de Caja
+        GestionarCaja,             // Abrir, cerrar y arquear caja, movimientos de efectivo
+
         // Permisos de Reportes
         VerReportes,               // Acceso a reportes
 
@@ -58,6 +61,7 @@ namespace SistemaPOS.Models
                 Cajera, new List<Permiso>
                 {
                     Permiso.ProcesarCobros,
+                    Permiso.GestionarCaja,
                     Permiso.VerInventario,
                     Permiso.CambiarPropiaContraseña
                 }
@@ -67,6 +71,7 @@ namespace SistemaPOS.Models
                 {
                     Permiso.CrearPedidos,
                     Permiso.ProcesarCobros,
+                    Permiso.GestionarCaja,
                     Permiso.VerInventario,
                     Permiso.EditarProductos,
                     Permiso.AjustarStock,
