@@ -117,7 +117,7 @@ namespace SistemaPOS.Forms
             {
                 Text = string.Format("R.U.T. Emisor: {0}   |   Tipo DTE: {1} ({2})   |   Folio: #{3:D6}", rutEmpresa, tipoDte, tipoDoc, idVenta),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(70, 70, 70),
+                ForeColor = ThemeEngine.C(70, 70, 70),
                 Dock = DockStyle.Bottom,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Height = 22
@@ -193,8 +193,8 @@ namespace SistemaPOS.Forms
                 ReadOnly = true,
                 Text = xmlTed,
                 Font = new Font("Consolas", 8.5f),
-                BackColor = Color.FromArgb(15, 23, 42),
-                ForeColor = Color.FromArgb(147, 197, 253),
+                BackColor = ThemeEngine.C(15, 23, 42),
+                ForeColor = ThemeEngine.C(147, 197, 253),
                 BorderStyle = BorderStyle.FixedSingle
             };
             pnlScroll.Controls.Add(txtXml);
@@ -230,9 +230,9 @@ namespace SistemaPOS.Forms
             {
                 Text = "💾 GUARDAR TIMBRE (PNG)",
                 Size = new Size(190, 38),
-                ButtonColor = Color.FromArgb(13, 148, 136),
-                HoverColor = UITheme.LightenColor(Color.FromArgb(13, 148, 136), 20),
-                PressColor = UITheme.DarkenColor(Color.FromArgb(13, 148, 136), 15),
+                ButtonColor = ThemeEngine.C(13, 148, 136),
+                HoverColor = UITheme.LightenColor(ThemeEngine.C(13, 148, 136), 20),
+                PressColor = UITheme.DarkenColor(ThemeEngine.C(13, 148, 136), 15),
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Radius = 6
             };

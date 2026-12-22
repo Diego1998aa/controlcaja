@@ -53,7 +53,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 80,
-                BackColor = Color.FromArgb(17, 24, 39),
+                BackColor = ThemeEngine.C(17, 24, 39),
                 Radius = 10,
                 Padding = new Padding(10)
             };
@@ -72,7 +72,7 @@ namespace SistemaPOS.Forms
             {
                 Text = string.Format("{0:C}", monto),
                 Font = new Font("Segoe UI", 26, FontStyle.Bold),
-                ForeColor = Color.FromArgb(59, 130, 246), // Azul moderno
+                ForeColor = ThemeEngine.C(59, 130, 246), // Azul moderno
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter
             };
@@ -114,7 +114,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 90,
-                BackColor = Color.FromArgb(24, 32, 47),
+                BackColor = ThemeEngine.C(24, 32, 47),
                 Padding = new Padding(10)
             };
 
@@ -122,7 +122,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "🎮 MODO SIMULACIÓN ACTIVO (Prueba sin POS físico):",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(234, 179, 8),
+                ForeColor = ThemeEngine.C(234, 179, 8),
                 Dock = DockStyle.Top,
                 Height = 18,
                 TextAlign = ContentAlignment.MiddleCenter
@@ -149,7 +149,7 @@ namespace SistemaPOS.Forms
             RoundedButton btnSimCredito = new RoundedButton
             {
                 Text = "✔ Aprobar Crédito",
-                ButtonColor = Color.FromArgb(14, 165, 233),
+                ButtonColor = ThemeEngine.C(14, 165, 233),
                 Size = new Size(130, 36),
                 Radius = 6,
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
@@ -159,7 +159,7 @@ namespace SistemaPOS.Forms
             RoundedButton btnSimRechazo = new RoundedButton
             {
                 Text = "✘ Rechazar (Fondos)",
-                ButtonColor = Color.FromArgb(239, 68, 68),
+                ButtonColor = ThemeEngine.C(239, 68, 68),
                 Size = new Size(140, 36),
                 Radius = 6,
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
@@ -185,8 +185,8 @@ namespace SistemaPOS.Forms
             {
                 Text = "CANCELAR OPERACIÓN",
                 IconText = "✕",
-                ButtonColor = Color.FromArgb(55, 65, 81),
-                HoverColor = Color.FromArgb(75, 85, 99),
+                ButtonColor = ThemeEngine.C(55, 65, 81),
+                HoverColor = ThemeEngine.C(75, 85, 99),
                 Size = new Size(200, 40),
                 Radius = 6,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),

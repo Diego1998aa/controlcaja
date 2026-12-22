@@ -1,21 +1,58 @@
 using System;
 using System.Collections.Generic;
-using System.Windows.Forms;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Linq;
+using System.Windows.Forms;
+using SistemaPOS.Helpers;
 using SistemaPOS.Models;
 using SistemaPOS.Services;
-using SistemaPOS.Helpers;
 
 namespace SistemaPOS.Forms
 {
     public partial class UsuariosForm : Form
     {
+        private enum FiltroUsuario
+        {
+            Todos,
+            Activos,
+            Inactivos,
+            Supervisores
+        }
+
         private DataGridView dgvUsuarios;
-        private RoundedButton btnDesactivarReactivar;
+        private TextBox txtBuscar;
+        private Button btnLimpiarBusqueda;
+        private Label lblConteo;
+
+        private Button pillTodos;
+        private Button pillActivos;
+        private Button pillInactivos;
+        private Button pillSupervisores;
+        private FiltroUsuario filtroActivo = FiltroUsuario.Todos;
+
+        // Panel lateral de detalle
+        private Panel pnlDetalle;
+        private Panel pnlDetEmpty;
+        private Panel pnlDetBody;
+        private Panel pnlAvatar;
+        private Label lblDetRol;
+        private Label lblDetEstado;
+        private Label lblDetNombre;
+        private Label lblDetUsuario;
+        private Label lblDetPin;
+        private Label lblDetCredencial;
+        private Label lblDetCreado;
+        private Label lblDetAcceso;
+        private Button btnDetEditar;
+        private Button btnDetPassword;
+        private Button btnDesactivarReactivar;
+
+        private List<Usuario> _usuariosCache = new List<Usuario>();
+        private Usuario _usuarioSeleccionado;
 
         public UsuariosForm()
         {
-            // VALIDACIÓN DE PERMISOS
             if (!SesionActual.TienePermiso(Permiso.VerUsuarios))
             {
                 MessageBox.Show("No tiene permisos para acceder a este módulo", "Acceso Denegado",
@@ -30,38 +67,236 @@ namespace SistemaPOS.Forms
 
         private void InitializeComponent()
         {
-            this.Size = new Size(1000, 620);
-            this.MinimumSize = new Size(880, 500);
+            this.Text = "Administración de Personal | ZyncPOS";
+            this.Size = new Size(1160, 680);
+            this.MinimumSize = new Size(940, 520);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.MaximizeBox = true;
             this.MinimizeBox = true;
-            UITheme.ApplyTheme(this);
+            this.BackColor = UITheme.DarkBackground;
+            this.KeyPreview = true;
+            this.KeyDown += (s, e) => { if (e.KeyCode == Keys.F5) CargarUsuarios(); };
+            UITheme.AplicarIcono(this);
 
             // HEADER BAR
-            var header = UITheme.CrearHeaderBar("Administración de Personal", "Gestión de usuarios del sistema");
+            var header = UITheme.CrearHeaderBar(
+                "Administración de Personal",
+                "Gestión de usuarios, roles, credenciales y accesos  •  F5 para actualizar");
 
-            // Panel de botones superiores (Nuevo Usuario)
-            Panel panelTop = new Panel { Dock = DockStyle.Top, Height = 60, BackColor = UITheme.DarkBackground };
-
-            RoundedButton btnNuevo = new RoundedButton
+            // ══════════════════════════════════════════
+            // TOOLBAR SUPERIOR
+            // ══════════════════════════════════════════
+            Panel pnlToolbar = new Panel
             {
-                Text = "+ NUEVO USUARIO",
-                Size = new Size(185, 40),
-                BackColor = UITheme.PrimaryColor,
-                ForeColor = Color.White
+                Dock = DockStyle.Top,
+                Height = 98,
+                BackColor = UITheme.PanelBackground,
+                Padding = new Padding(16, 10, 16, 8)
             };
-            btnNuevo.Click += BtnNuevoUsuario_Click;
-            panelTop.Resize += (s, e) => btnNuevo.Location = new Point(panelTop.Width - btnNuevo.Width - 20, 10);
-            btnNuevo.Location = new Point(panelTop.Width - btnNuevo.Width - 20, 10);
-            panelTop.Controls.Add(btnNuevo);
+            pnlToolbar.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(p, 0, pnlToolbar.Height - 1, pnlToolbar.Width, pnlToolbar.Height - 1);
+            };
 
-            // DataGridView de usuarios
+            // Buscador
+            Panel pnlSearch = new Panel
+            {
+                Location = new Point(16, 12),
+                Size = new Size(320, 34),
+                BackColor = UITheme.InputBackground
+            };
+            pnlSearch.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Rectangle rect = new Rectangle(0, 0, pnlSearch.Width - 1, pnlSearch.Height - 1);
+                using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 7))
+                using (Pen p = new Pen(UITheme.BorderLight, 1))
+                    e.Graphics.DrawPath(p, path);
+            };
+
+            Label lblIconSearch = new Label
+            {
+                Text = "🔍",
+                Font = UITheme.CreateIconGlyphFont("🔍", 10f),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(8, 7),
+                Size = new Size(22, 20),
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter
+            };
+
+            txtBuscar = new TextBox
+            {
+                Location = new Point(34, 8),
+                Width = 254,
+                Font = new Font("Segoe UI", 9.75f),
+                BorderStyle = BorderStyle.None,
+                BackColor = UITheme.InputBackground,
+                ForeColor = UITheme.TextPrimary
+            };
+
+            Label lblPlaceholder = new Label
+            {
+                Text = "Buscar por usuario, nombre o rol...",
+                Font = new Font("Segoe UI", 9.25f),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(34, 8),
+                AutoSize = true,
+                BackColor = Color.Transparent,
+                Cursor = Cursors.IBeam
+            };
+
+            btnLimpiarBusqueda = new Button
+            {
+                Text = "✕",
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                BackColor = UITheme.InputBackground,
+                FlatStyle = FlatStyle.Flat,
+                Location = new Point(292, 4),
+                Size = new Size(24, 26),
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+            btnLimpiarBusqueda.FlatAppearance.BorderSize = 0;
+            btnLimpiarBusqueda.Click += (s, e) => { txtBuscar.Text = ""; txtBuscar.Focus(); };
+
+            lblPlaceholder.Click += (s, e) => txtBuscar.Focus();
+            lblIconSearch.Click += (s, e) => txtBuscar.Focus();
+
+            Action actualizarPlaceholder = () =>
+            {
+                bool vacio = string.IsNullOrEmpty(txtBuscar.Text);
+                lblPlaceholder.Visible = vacio;
+                btnLimpiarBusqueda.Visible = !vacio;
+            };
+
+            txtBuscar.TextChanged += (s, e) =>
+            {
+                actualizarPlaceholder();
+                CargarUsuarios();
+            };
+            txtBuscar.GotFocus += (s, e) => { if (!string.IsNullOrEmpty(txtBuscar.Text)) lblPlaceholder.Visible = false; };
+            txtBuscar.LostFocus += (s, e) => actualizarPlaceholder();
+
+            pnlSearch.Controls.Add(lblPlaceholder);
+            pnlSearch.Controls.Add(txtBuscar);
+            pnlSearch.Controls.Add(lblIconSearch);
+            pnlSearch.Controls.Add(btnLimpiarBusqueda);
+
+            // Botones superiores alineados a la derecha
+            int rightX = pnlToolbar.Width - 16;
+
+            Button btnNuevo = new Button
+            {
+                Text = "+ Nuevo Usuario",
+                Size = new Size(150, 34),
+                Location = new Point(rightX - 150, 12),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right
+            };
+            UITheme.StyleButton(btnNuevo, UITheme.PrimaryColor);
+            btnNuevo.Click += BtnNuevoUsuario_Click;
+            pnlToolbar.Controls.Add(btnNuevo);
+            rightX -= 158;
+
+            Button btnActualizar = CrearBotonSecundario("⟳ Refrescar", new Size(110, 34));
+            btnActualizar.Location = new Point(rightX - 110, 12);
+            btnActualizar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnActualizar.Click += (s, e) => CargarUsuarios();
+            pnlToolbar.Controls.Add(btnActualizar);
+
+            // Fila 2: Pills de filtro
+            pillTodos = CrearPillFiltro("Todos (0)", FiltroUsuario.Todos, 108);
+            pillTodos.Location = new Point(16, 56);
+
+            pillActivos = CrearPillFiltro("Activos (0)", FiltroUsuario.Activos, 114);
+            pillActivos.Location = new Point(132, 56);
+
+            pillInactivos = CrearPillFiltro("Inactivos (0)", FiltroUsuario.Inactivos, 122);
+            pillInactivos.Location = new Point(254, 56);
+
+            pillSupervisores = CrearPillFiltro("Supervisores (0)", FiltroUsuario.Supervisores, 140);
+            pillSupervisores.Location = new Point(384, 56);
+
+            lblConteo = new Label
+            {
+                Text = "Cargando...",
+                Font = new Font("Segoe UI", 8.75f),
+                ForeColor = UITheme.TextMuted,
+                AutoSize = false,
+                Size = new Size(280, 26),
+                Location = new Point(pnlToolbar.Width - 296, 58),
+                TextAlign = ContentAlignment.MiddleRight,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                BackColor = Color.Transparent
+            };
+
+            pnlToolbar.Controls.AddRange(new Control[]
+            {
+                pnlSearch, pillTodos, pillActivos, pillInactivos, pillSupervisores, lblConteo
+            });
+
+            // ══════════════════════════════════════════
+            // FOOTER MINIMALISTA
+            // ══════════════════════════════════════════
+            Panel pnlFooter = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 28,
+                BackColor = UITheme.PanelBackground,
+                Padding = new Padding(16, 0, 16, 0)
+            };
+            pnlFooter.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(p, 0, 0, pnlFooter.Width, 0);
+            };
+
+            Label lblTip = new Label
+            {
+                Text = "Doble clic en un usuario para editar  •  F5 para actualizar",
+                Font = new Font("Segoe UI", 8.25f),
+                ForeColor = UITheme.TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                Padding = new Padding(0, 6, 0, 0),
+                BackColor = Color.Transparent
+            };
+
+            Label lblEmpresa = new Label
+            {
+                Text = "Desarrollado por Urbanzync SpA",
+                Font = new Font("Segoe UI", 8.25f),
+                ForeColor = UITheme.TextMuted,
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                Padding = new Padding(0, 6, 0, 0),
+                BackColor = Color.Transparent
+            };
+
+            pnlFooter.Controls.Add(lblTip);
+            pnlFooter.Controls.Add(lblEmpresa);
+
+            // ══════════════════════════════════════════
+            // PANEL LATERAL DERECHO: DETALLE DE USUARIO
+            // ══════════════════════════════════════════
+            pnlDetalle = ConstruirPanelDetalle();
+
+            // ══════════════════════════════════════════
+            // DATAGRIDVIEW DE USUARIOS
+            // ══════════════════════════════════════════
+            Panel pnlGridWrap = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = UITheme.DarkBackground,
+                Padding = new Padding(14, 12, 14, 12)
+            };
+
             dgvUsuarios = new DataGridView
             {
                 Dock = DockStyle.Fill,
-                BackgroundColor = UITheme.DarkBackground,
-                BorderStyle = BorderStyle.None,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 ReadOnly = true,
@@ -70,58 +305,360 @@ namespace SistemaPOS.Forms
                 RowHeadersVisible = false
             };
             UITheme.StyleDataGridView(dgvUsuarios);
+            dgvUsuarios.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dgvUsuarios.ColumnHeadersHeight = 42;
+            dgvUsuarios.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            dgvUsuarios.RowTemplate.Height = 42;
+            dgvUsuarios.DefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
+            dgvUsuarios.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
+
             ConfigurarColumnasGrid();
+            dgvUsuarios.CellPainting += DgvUsuarios_CellPainting;
+            dgvUsuarios.DoubleClick += DgvUsuarios_DoubleClick;
+            dgvUsuarios.SelectionChanged += (s, e) => ActualizarDetalle();
 
-            // Panel inferior con botones de acción
-            Panel panelBottom = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = UITheme.PanelBackground };
+            pnlGridWrap.Controls.Add(dgvUsuarios);
 
-            RoundedButton btnEditar = new RoundedButton
-            {
-                Text = "✏️ EDITAR",
-                Location = new Point(20, 14),
-                Size = new Size(125, 42),
-                BackColor = UITheme.WarningColor
-            };
-            btnEditar.Click += BtnEditar_Click;
-            panelBottom.Controls.Add(btnEditar);
-
-            RoundedButton btnPassword = new RoundedButton
-            {
-                Text = "🔑 CAMBIAR CLAVE",
-                Location = new Point(155, 14),
-                Size = new Size(165, 42),
-                BackColor = UITheme.InfoColor
-            };
-            btnPassword.Click += BtnCambiarPassword_Click;
-            panelBottom.Controls.Add(btnPassword);
-
-            btnDesactivarReactivar = new RoundedButton
-            {
-                Text = "DESACTIVAR",
-                Location = new Point(330, 14),
-                Size = new Size(145, 42),
-                BackColor = UITheme.ErrorColor
-            };
-            btnDesactivarReactivar.Click += BtnDesactivarReactivar_Click;
-            panelBottom.Controls.Add(btnDesactivarReactivar);
-
-            RoundedButton btnActualizar = new RoundedButton
-            {
-                Text = "⟳ ACTUALIZAR",
-                Size = new Size(145, 42),
-                BackColor = UITheme.AccentColor
-            };
-            btnActualizar.Click += (s, e) => CargarUsuarios();
-            panelBottom.Resize += (s, e) => btnActualizar.Location = new Point(panelBottom.Width - btnActualizar.Width - 20, 14);
-            btnActualizar.Location = new Point(panelBottom.Width - btnActualizar.Width - 20, 14);
-            panelBottom.Controls.Add(btnActualizar);
-
-            // Orden correcto para WinForms Docking: Fill primero, luego Bottom, luego Top
-            this.Controls.Add(dgvUsuarios);
-            this.Controls.Add(panelBottom);
-            this.Controls.Add(panelTop);
+            this.Controls.Add(pnlGridWrap);
+            this.Controls.Add(pnlDetalle);
+            this.Controls.Add(pnlFooter);
+            this.Controls.Add(pnlToolbar);
             this.Controls.Add(header);
-            dgvUsuarios.SelectionChanged += (s, e) => ActualizarBotonDesactivarReactivar();
+
+            ActualizarEstilosPills();
+            ActualizarDetalle();
+        }
+
+        private Button CrearBotonSecundario(string texto, Size size)
+        {
+            var btn = new Button
+            {
+                Text = texto,
+                Size = size,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = UITheme.InputBackground,
+                ForeColor = UITheme.TextPrimary,
+                Font = new Font("Segoe UI", 9.25f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btn.FlatAppearance.BorderSize = 0;
+
+            bool hover = false;
+            btn.MouseEnter += (s, e) => { hover = true; btn.Invalidate(); };
+            btn.MouseLeave += (s, e) => { hover = false; btn.Invalidate(); };
+            btn.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                Color bg = hover ? UITheme.LightPanel : UITheme.InputBackground;
+                Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+                using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 7))
+                {
+                    using (SolidBrush br = new SolidBrush(bg))
+                        e.Graphics.FillPath(br, path);
+                    using (Pen pen = new Pen(UITheme.BorderLight, 1))
+                        e.Graphics.DrawPath(pen, path);
+                }
+                TextRenderer.DrawText(e.Graphics, btn.Text, btn.Font,
+                    new Rectangle(0, 0, btn.Width, btn.Height),
+                    btn.Enabled ? UITheme.TextPrimary : UITheme.TextMuted,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            };
+            return btn;
+        }
+
+        private Button CrearPillFiltro(string texto, FiltroUsuario tipo, int width)
+        {
+            var btn = new Button
+            {
+                Text = texto,
+                Size = new Size(width, 28),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 8.75f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Tag = tipo
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            btn.Click += (s, e) =>
+            {
+                filtroActivo = tipo;
+                ActualizarEstilosPills();
+                CargarUsuarios();
+            };
+            btn.Paint += PillFiltro_Paint;
+            return btn;
+        }
+
+        private void PillFiltro_Paint(object sender, PaintEventArgs e)
+        {
+            var btn = (Button)sender;
+            var tipo = (FiltroUsuario)btn.Tag;
+            bool activo = (filtroActivo == tipo);
+
+            Color accent;
+            switch (tipo)
+            {
+                case FiltroUsuario.Activos: accent = UITheme.SuccessColor; break;
+                case FiltroUsuario.Inactivos: accent = UITheme.SecondaryColor; break;
+                case FiltroUsuario.Supervisores: accent = UITheme.WarningColor; break;
+                default: accent = UITheme.PrimaryColor; break;
+            }
+
+            Color bg = activo
+                ? accent
+                : ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(30, 41, 59));
+            Color fg = activo ? Color.White : UITheme.TextSecondary;
+            Color border = activo ? accent : UITheme.BorderColor;
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+            using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 13))
+            {
+                using (SolidBrush br = new SolidBrush(bg))
+                    e.Graphics.FillPath(br, path);
+                using (Pen pen = new Pen(border, 1))
+                    e.Graphics.DrawPath(pen, path);
+            }
+            TextRenderer.DrawText(e.Graphics, btn.Text, btn.Font,
+                new Rectangle(0, 0, btn.Width, btn.Height),
+                fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+
+        private void ActualizarEstilosPills()
+        {
+            pillTodos?.Invalidate();
+            pillActivos?.Invalidate();
+            pillInactivos?.Invalidate();
+            pillSupervisores?.Invalidate();
+        }
+
+        private Panel ConstruirPanelDetalle()
+        {
+            Panel panel = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 285,
+                BackColor = UITheme.PanelBackground,
+                Padding = new Padding(16)
+            };
+            panel.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(p, 0, 0, 0, panel.Height);
+            };
+
+            pnlDetEmpty = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+            Label lblEmpty = new Label
+            {
+                Text = "Seleccione un usuario de la tabla para ver su perfil y acciones.",
+                Font = new Font("Segoe UI", 9.5f),
+                ForeColor = UITheme.TextMuted,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent
+            };
+            pnlDetEmpty.Controls.Add(lblEmpty);
+
+            pnlDetBody = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Visible = false };
+
+            Label lblSeccion = new Label
+            {
+                Text = "USUARIO SELECCIONADO",
+                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(0, 0),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+
+            pnlAvatar = new Panel
+            {
+                Location = new Point(0, 24),
+                Size = new Size(48, 48),
+                BackColor = Color.Transparent
+            };
+            pnlAvatar.Paint += PnlAvatar_Paint;
+
+            lblDetRol = new Label
+            {
+                Text = "Vendedor",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = UITheme.PrimaryColor,
+                BackColor = UITheme.WithAlpha(UITheme.PrimaryColor, 22),
+                Padding = new Padding(6, 2, 6, 2),
+                AutoSize = true,
+                Location = new Point(58, 26)
+            };
+
+            lblDetEstado = new Label
+            {
+                Text = "Activo",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = UITheme.SuccessColor,
+                BackColor = UITheme.WithAlpha(UITheme.SuccessColor, 22),
+                Padding = new Padding(6, 2, 6, 2),
+                AutoSize = true,
+                Location = new Point(58, 50)
+            };
+
+            lblDetNombre = new Label
+            {
+                Text = "",
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                ForeColor = UITheme.TextPrimary,
+                Location = new Point(0, 82),
+                Size = new Size(252, 42),
+                BackColor = Color.Transparent
+            };
+
+            lblDetUsuario = new Label
+            {
+                Text = "",
+                Font = new Font("Segoe UI", 9.25f, FontStyle.Bold),
+                ForeColor = UITheme.AccentColor,
+                Location = new Point(0, 126),
+                Size = new Size(252, 22),
+                BackColor = Color.Transparent
+            };
+
+            // Tarjeta de Credenciales y Acceso
+            Panel cardInfo = new Panel
+            {
+                Location = new Point(0, 158),
+                Size = new Size(252, 134),
+                BackColor = UITheme.InputBackground
+            };
+            cardInfo.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Rectangle rect = new Rectangle(0, 0, cardInfo.Width - 1, cardInfo.Height - 1);
+                using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 8))
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawPath(p, path);
+            };
+
+            Label lblTitAcc = new Label
+            {
+                Text = "ACCESO Y CREDENCIALES",
+                Font = new Font("Segoe UI", 7.25f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(12, 10),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+
+            lblDetPin = new Label
+            {
+                Text = "PIN Tablet: —",
+                Font = new Font("Segoe UI", 8.75f),
+                ForeColor = UITheme.TextPrimary,
+                Location = new Point(12, 32),
+                Size = new Size(228, 20),
+                BackColor = Color.Transparent
+            };
+
+            lblDetCredencial = new Label
+            {
+                Text = "Credencial: —",
+                Font = new Font("Segoe UI", 8.75f),
+                ForeColor = UITheme.TextPrimary,
+                Location = new Point(12, 54),
+                Size = new Size(228, 20),
+                BackColor = Color.Transparent
+            };
+
+            lblDetCreado = new Label
+            {
+                Text = "Creado: —",
+                Font = new Font("Segoe UI", 8.25f),
+                ForeColor = UITheme.TextSecondary,
+                Location = new Point(12, 82),
+                Size = new Size(228, 18),
+                BackColor = Color.Transparent
+            };
+
+            lblDetAcceso = new Label
+            {
+                Text = "Último acceso: —",
+                Font = new Font("Segoe UI", 8.25f),
+                ForeColor = UITheme.TextSecondary,
+                Location = new Point(12, 102),
+                Size = new Size(228, 18),
+                BackColor = Color.Transparent
+            };
+
+            cardInfo.Controls.AddRange(new Control[]
+            {
+                lblTitAcc, lblDetPin, lblDetCredencial, lblDetCreado, lblDetAcceso
+            });
+
+            // Acciones contextuales
+            Panel pnlAcciones = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 132,
+                BackColor = Color.Transparent
+            };
+
+            btnDetEditar = new Button
+            {
+                Text = "Editar Usuario",
+                Location = new Point(0, 0),
+                Size = new Size(252, 36)
+            };
+            UITheme.StyleButton(btnDetEditar, UITheme.PrimaryColor);
+            btnDetEditar.Click += BtnEditar_Click;
+
+            btnDetPassword = CrearBotonSecundario("Cambiar Clave", new Size(252, 36));
+            btnDetPassword.Location = new Point(0, 44);
+            btnDetPassword.Click += BtnCambiarPassword_Click;
+
+            btnDesactivarReactivar = new Button
+            {
+                Text = "Desactivar",
+                Location = new Point(0, 88),
+                Size = new Size(252, 36)
+            };
+            UITheme.StyleButton(btnDesactivarReactivar, UITheme.DangerColor);
+            btnDesactivarReactivar.Click += BtnDesactivarReactivar_Click;
+
+            pnlAcciones.Controls.AddRange(new Control[] { btnDetEditar, btnDetPassword, btnDesactivarReactivar });
+
+            pnlDetBody.Controls.AddRange(new Control[]
+            {
+                lblSeccion, pnlAvatar, lblDetRol, lblDetEstado,
+                lblDetNombre, lblDetUsuario, cardInfo, pnlAcciones
+            });
+
+            panel.Controls.Add(pnlDetBody);
+            panel.Controls.Add(pnlDetEmpty);
+            return panel;
+        }
+
+        private void PnlAvatar_Paint(object sender, PaintEventArgs e)
+        {
+            if (_usuarioSeleccionado == null) return;
+            var p = (Panel)sender;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            bool esSup = _usuarioSeleccionado.Rol == RolesPermisos.Supervisor;
+            Color bg = esSup ? UITheme.WarningColor : UITheme.PrimaryColor;
+            using (SolidBrush br = new SolidBrush(bg))
+                e.Graphics.FillEllipse(br, 1, 1, p.Width - 3, p.Height - 3);
+
+            string src = !string.IsNullOrWhiteSpace(_usuarioSeleccionado.NombreCompleto)
+                ? _usuarioSeleccionado.NombreCompleto.Trim()
+                : (_usuarioSeleccionado.NombreUsuario ?? "U");
+            string iniciales = src.Length >= 2 ? src.Substring(0, 2).ToUpper() : src.ToUpper();
+
+            using (Font f = new Font("Segoe UI", 13f, FontStyle.Bold))
+            {
+                TextRenderer.DrawText(e.Graphics, iniciales, f,
+                    new Rectangle(0, 0, p.Width, p.Height),
+                    Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
         }
 
         private void ConfigurarColumnasGrid()
@@ -137,41 +674,154 @@ namespace SistemaPOS.Forms
             dgvUsuarios.Columns.Add("UltimoAcceso", "Último Acceso");
             dgvUsuarios.Columns.Add("Estado", "Estado");
 
-            dgvUsuarios.Columns[0].Visible = false;
-            dgvUsuarios.Columns[1].FillWeight = 13;
-            dgvUsuarios.Columns[2].FillWeight = 22;
-            dgvUsuarios.Columns[3].FillWeight = 11;
-            dgvUsuarios.Columns[4].FillWeight = 10;
-            dgvUsuarios.Columns[5].FillWeight = 12;
-            dgvUsuarios.Columns[6].FillWeight = 11;
-            dgvUsuarios.Columns[7].FillWeight = 13;
-            dgvUsuarios.Columns[8].FillWeight = 8;
-            dgvUsuarios.DoubleClick += DgvUsuarios_DoubleClick;
+            dgvUsuarios.Columns["IdUsuario"].Visible = false;
+
+            dgvUsuarios.Columns["Usuario"].FillWeight = 16;
+            dgvUsuarios.Columns["NombreCompleto"].FillWeight = 23;
+            dgvUsuarios.Columns["Rol"].FillWeight = 12;
+            dgvUsuarios.Columns["Pin"].FillWeight = 9;
+            dgvUsuarios.Columns["Credencial"].FillWeight = 11;
+            dgvUsuarios.Columns["FechaCreacion"].FillWeight = 10;
+            dgvUsuarios.Columns["UltimoAcceso"].FillWeight = 14;
+            dgvUsuarios.Columns["Estado"].FillWeight = 10;
+
+            dgvUsuarios.Columns["Usuario"].MinimumWidth = 110;
+            dgvUsuarios.Columns["NombreCompleto"].MinimumWidth = 140;
+            dgvUsuarios.Columns["Rol"].MinimumWidth = 88;
+            dgvUsuarios.Columns["Pin"].MinimumWidth = 70;
+            dgvUsuarios.Columns["Credencial"].MinimumWidth = 80;
+            dgvUsuarios.Columns["FechaCreacion"].MinimumWidth = 84;
+            dgvUsuarios.Columns["UltimoAcceso"].MinimumWidth = 110;
+            dgvUsuarios.Columns["Estado"].MinimumWidth = 72;
+
+            dgvUsuarios.Columns["Rol"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvUsuarios.Columns["Pin"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvUsuarios.Columns["Credencial"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvUsuarios.Columns["FechaCreacion"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvUsuarios.Columns["UltimoAcceso"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvUsuarios.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+
+        private void DgvUsuarios_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            string colName = dgvUsuarios.Columns[e.ColumnIndex].Name;
+            if (colName != "Rol" && colName != "Estado") return;
+
+            int id = Convert.ToInt32(dgvUsuarios.Rows[e.RowIndex].Cells["IdUsuario"].Value);
+            Usuario usr = _usuariosCache.FirstOrDefault(u => u.IdUsuario == id);
+            if (usr == null) return;
+
+            bool selected = (e.State & DataGridViewElementStates.Selected) != 0;
+            e.PaintBackground(e.CellBounds, true);
+
+            string texto = e.FormattedValue != null ? e.FormattedValue.ToString() : "";
+            Color pillBg;
+            Color pillFg;
+
+            if (colName == "Rol")
+            {
+                bool esSup = usr.Rol == RolesPermisos.Supervisor;
+                if (esSup)
+                {
+                    pillBg = selected ? Color.FromArgb(180, 83, 9) : ThemeEngine.Pick(Color.FromArgb(254, 243, 199), Color.FromArgb(120, 53, 15));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(180, 83, 9), Color.FromArgb(253, 230, 138));
+                }
+                else
+                {
+                    pillBg = selected ? UITheme.PrimaryDark : ThemeEngine.Pick(Color.FromArgb(224, 231, 255), Color.FromArgb(30, 58, 138));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(67, 56, 202), Color.FromArgb(191, 219, 254));
+                }
+            }
+            else
+            {
+                if (usr.Activo)
+                {
+                    pillBg = selected ? Color.FromArgb(4, 120, 87) : ThemeEngine.Pick(Color.FromArgb(220, 252, 231), Color.FromArgb(20, 83, 45));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(21, 128, 61), Color.FromArgb(134, 239, 172));
+                }
+                else
+                {
+                    pillBg = selected ? Color.FromArgb(185, 28, 28) : ThemeEngine.Pick(Color.FromArgb(254, 226, 226), Color.FromArgb(127, 29, 29));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(185, 28, 28), Color.FromArgb(254, 202, 202));
+                }
+            }
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            int pillH = 24;
+            int pillW = Math.Max(54, Math.Min(e.CellBounds.Width - 10, TextRenderer.MeasureText(texto, e.CellStyle.Font).Width + 16));
+            Rectangle pillRect = new Rectangle(
+                e.CellBounds.X + (e.CellBounds.Width - pillW) / 2,
+                e.CellBounds.Y + (e.CellBounds.Height - pillH) / 2,
+                pillW, pillH);
+
+            using (GraphicsPath path = UITheme.CreateRoundedPath(pillRect, 11))
+            using (SolidBrush br = new SolidBrush(pillBg))
+                e.Graphics.FillPath(br, path);
+
+            using (Font f = new Font("Segoe UI", 8.5f, FontStyle.Bold))
+            {
+                TextRenderer.DrawText(e.Graphics, texto, f, e.CellBounds, pillFg,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            }
+
+            e.Handled = true;
         }
 
         private void CargarUsuarios()
         {
-            dgvUsuarios.Rows.Clear();
-            List<Usuario> usuarios = UsuarioService.ObtenerTodosLosUsuarios();
+            var todos = UsuarioService.ObtenerTodosLosUsuarios();
+            _usuariosCache = todos;
 
-            foreach (var u in usuarios)
+            int totalTodos = todos.Count;
+            int totalActivos = todos.Count(u => u.Activo);
+            int totalInactivos = todos.Count(u => !u.Activo);
+            int totalSupervisores = todos.Count(u => u.Rol == RolesPermisos.Supervisor);
+
+            pillTodos.Text = string.Format("Todos ({0})", totalTodos);
+            pillActivos.Text = string.Format("Activos ({0})", totalActivos);
+            pillInactivos.Text = string.Format("Inactivos ({0})", totalInactivos);
+            pillSupervisores.Text = string.Format("Supervisores ({0})", totalSupervisores);
+            ActualizarEstilosPills();
+
+            string busqueda = txtBuscar.Text.Trim().ToLower();
+            var filtrados = todos.AsEnumerable();
+
+            if (!string.IsNullOrEmpty(busqueda))
+            {
+                filtrados = filtrados.Where(u =>
+                    (u.NombreUsuario ?? "").ToLower().Contains(busqueda) ||
+                    (u.NombreCompleto ?? "").ToLower().Contains(busqueda) ||
+                    (u.Rol ?? "").ToLower().Contains(busqueda));
+            }
+
+            switch (filtroActivo)
+            {
+                case FiltroUsuario.Activos:
+                    filtrados = filtrados.Where(u => u.Activo);
+                    break;
+                case FiltroUsuario.Inactivos:
+                    filtrados = filtrados.Where(u => !u.Activo);
+                    break;
+                case FiltroUsuario.Supervisores:
+                    filtrados = filtrados.Where(u => u.Rol == RolesPermisos.Supervisor);
+                    break;
+            }
+
+            var lista = filtrados.ToList();
+            dgvUsuarios.Rows.Clear();
+
+            foreach (var u in lista)
             {
                 string ultimoAcceso = u.UltimoAcceso.HasValue
-                    ? u.UltimoAcceso.Value.ToString("dd/MM/yyyy HH:mm")
+                    ? u.UltimoAcceso.Value.ToString("dd/MM/yy HH:mm")
                     : "Nunca";
 
-                string estado = u.Activo ? "Activo" : "Inactivo";
-                Color colorEstado = u.Activo ? UITheme.SuccessColor : UITheme.ErrorColor;
-
-                bool esSupervisor = u.Rol == RolesPermisos.Supervisor;
                 bool esUsuarioActual = SesionActual.UsuarioActivo != null && u.IdUsuario == SesionActual.UsuarioActivo.IdUsuario;
+                string usuarioDisplay = esUsuarioActual ? u.NombreUsuario + " (tú)" : u.NombreUsuario;
 
-                // Solo se modifica la columna visual "Usuario" (nunca se escribe de vuelta a la DB)
-                string prefijo = esSupervisor ? "👑 " : "";
-                string sufijo = esUsuarioActual ? "  (activo)" : "";
-                string usuarioDisplay = prefijo + u.NombreUsuario + sufijo;
-
-                int index = dgvUsuarios.Rows.Add(
+                dgvUsuarios.Rows.Add(
                     u.IdUsuario,
                     usuarioDisplay,
                     u.NombreCompleto,
@@ -180,22 +830,12 @@ namespace SistemaPOS.Forms
                     string.IsNullOrEmpty(u.CodigoCredencial) ? "—" : u.CodigoCredencial,
                     u.FechaCreacion.ToString("dd/MM/yyyy"),
                     ultimoAcceso,
-                    estado
+                    u.Activo ? "Activo" : "Inactivo"
                 );
-
-                dgvUsuarios.Rows[index].Cells[8].Style.ForeColor = colorEstado;
-                dgvUsuarios.Rows[index].Cells[8].Style.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-
-                // Filas de Supervisor: fondo dorado oscuro + texto dorado
-                if (esSupervisor)
-                {
-                    dgvUsuarios.Rows[index].DefaultCellStyle.BackColor = Color.FromArgb(50, 42, 12);
-                    dgvUsuarios.Rows[index].DefaultCellStyle.ForeColor = UITheme.WarningColor;
-                    dgvUsuarios.Rows[index].DefaultCellStyle.SelectionBackColor = Color.FromArgb(100, 80, 20);
-                    dgvUsuarios.Rows[index].DefaultCellStyle.SelectionForeColor = UITheme.WarningColor;
-                }
             }
-            ActualizarBotonDesactivarReactivar();
+
+            lblConteo.Text = string.Format("Mostrando {0} de {1} usuarios", lista.Count, totalTodos);
+            ActualizarDetalle();
         }
 
         private void BtnNuevoUsuario_Click(object sender, EventArgs e)
@@ -218,15 +858,14 @@ namespace SistemaPOS.Forms
 
         private void BtnEditar_Click(object sender, EventArgs e)
         {
-            if (dgvUsuarios.SelectedRows.Count == 0)
+            if (_usuarioSeleccionado == null)
             {
                 MessageBox.Show("Seleccione un usuario.", "Aviso",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            int idUsuario = Convert.ToInt32(dgvUsuarios.SelectedRows[0].Cells[0].Value);
-            UsuarioEditForm editForm = new UsuarioEditForm(idUsuario);
+            UsuarioEditForm editForm = new UsuarioEditForm(_usuarioSeleccionado.IdUsuario);
             if (editForm.ShowDialog() == DialogResult.OK)
             {
                 CargarUsuarios();
@@ -237,17 +876,16 @@ namespace SistemaPOS.Forms
 
         private void BtnCambiarPassword_Click(object sender, EventArgs e)
         {
-            if (dgvUsuarios.SelectedRows.Count == 0)
+            if (_usuarioSeleccionado == null)
             {
                 MessageBox.Show("Seleccione un usuario.", "Aviso",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            int idUsuario = Convert.ToInt32(dgvUsuarios.SelectedRows[0].Cells[0].Value);
+            int idUsuario = _usuarioSeleccionado.IdUsuario;
             bool esPropioUsuario = SesionActual.UsuarioActivo != null && idUsuario == SesionActual.UsuarioActivo.IdUsuario;
 
-            // Validar permisos
             if (esPropioUsuario && !SesionActual.TienePermiso(Permiso.CambiarPropiaContraseña))
             {
                 MessageBox.Show("No tiene permisos para cambiar contraseñas", "Acceso Denegado",
@@ -262,9 +900,11 @@ namespace SistemaPOS.Forms
                 return;
             }
 
-            string nombreUsuario = dgvUsuarios.SelectedRows[0].Cells[2].Value.ToString();
+            string nombreDisplay = !string.IsNullOrWhiteSpace(_usuarioSeleccionado.NombreCompleto)
+                ? _usuarioSeleccionado.NombreCompleto
+                : _usuarioSeleccionado.NombreUsuario;
 
-            CambiarPasswordForm passwordForm = new CambiarPasswordForm(idUsuario, nombreUsuario);
+            CambiarPasswordForm passwordForm = new CambiarPasswordForm(idUsuario, nombreDisplay);
             if (passwordForm.ShowDialog() == DialogResult.OK)
             {
                 MessageBox.Show("Contraseña cambiada exitosamente.", "Éxito",
@@ -274,50 +914,79 @@ namespace SistemaPOS.Forms
 
         private void DgvUsuarios_DoubleClick(object sender, EventArgs e)
         {
-            if (dgvUsuarios.SelectedRows.Count > 0)
+            if (_usuarioSeleccionado != null)
                 BtnEditar_Click(sender, e);
         }
 
-        private void ActualizarBotonDesactivarReactivar()
+        private void ActualizarDetalle()
         {
-            if (btnDesactivarReactivar == null) return;
-            if (dgvUsuarios.SelectedRows.Count == 0)
+            if (dgvUsuarios.SelectedRows.Count == 0 || dgvUsuarios.SelectedRows[0].Cells["IdUsuario"].Value == null)
             {
-                btnDesactivarReactivar.Text = "DESACTIVAR";
-                btnDesactivarReactivar.BackColor = UITheme.ErrorColor;
-                btnDesactivarReactivar.Enabled = false;
+                _usuarioSeleccionado = null;
+                pnlDetBody.Visible = false;
+                pnlDetEmpty.Visible = true;
                 return;
             }
-            object valEstado = dgvUsuarios.SelectedRows[0].Cells[6].Value;
-            bool activo = valEstado != null && valEstado.ToString() == "Activo";
-            int idUsuario = Convert.ToInt32(dgvUsuarios.SelectedRows[0].Cells[0].Value);
-            bool esUsuarioActual = SesionActual.UsuarioActivo != null && idUsuario == SesionActual.UsuarioActivo.IdUsuario;
 
-            if (activo)
+            int idUsuario = Convert.ToInt32(dgvUsuarios.SelectedRows[0].Cells["IdUsuario"].Value);
+            _usuarioSeleccionado = _usuariosCache.FirstOrDefault(usr => usr.IdUsuario == idUsuario);
+
+            if (_usuarioSeleccionado == null)
             {
-                btnDesactivarReactivar.Text = "DESACTIVAR";
-                btnDesactivarReactivar.BackColor = UITheme.ErrorColor;
+                pnlDetBody.Visible = false;
+                pnlDetEmpty.Visible = true;
+                return;
+            }
+
+            pnlDetEmpty.Visible = false;
+            pnlDetBody.Visible = true;
+
+            var u = _usuarioSeleccionado;
+            pnlAvatar.Invalidate();
+
+            bool esSup = u.Rol == RolesPermisos.Supervisor;
+            lblDetRol.Text = u.Rol ?? "—";
+            lblDetRol.ForeColor = esSup ? UITheme.WarningColor : UITheme.PrimaryColor;
+            lblDetRol.BackColor = UITheme.WithAlpha(esSup ? UITheme.WarningColor : UITheme.PrimaryColor, 24);
+
+            lblDetEstado.Text = u.Activo ? "Activo" : "Inactivo";
+            lblDetEstado.ForeColor = u.Activo ? UITheme.SuccessColor : UITheme.DangerColor;
+            lblDetEstado.BackColor = UITheme.WithAlpha(u.Activo ? UITheme.SuccessColor : UITheme.DangerColor, 24);
+
+            lblDetNombre.Text = string.IsNullOrWhiteSpace(u.NombreCompleto) ? u.NombreUsuario : u.NombreCompleto;
+            lblDetUsuario.Text = "@" + u.NombreUsuario;
+            lblDetPin.Text = "PIN Tablet: " + (string.IsNullOrEmpty(u.Pin) ? "Sin configurar" : "•••• (Configurado)");
+            lblDetCredencial.Text = "Credencial: " + (string.IsNullOrEmpty(u.CodigoCredencial) ? "Sin asignar" : u.CodigoCredencial);
+            lblDetCreado.Text = "Creado: " + u.FechaCreacion.ToString("dd/MM/yyyy");
+            lblDetAcceso.Text = "Último acceso: " + (u.UltimoAcceso.HasValue ? u.UltimoAcceso.Value.ToString("dd/MM/yy HH:mm") : "Nunca");
+
+            bool esUsuarioActual = SesionActual.UsuarioActivo != null && u.IdUsuario == SesionActual.UsuarioActivo.IdUsuario;
+            if (u.Activo)
+            {
+                btnDesactivarReactivar.Text = "Desactivar Usuario";
+                btnDesactivarReactivar.BackColor = UITheme.DangerColor;
                 btnDesactivarReactivar.Enabled = !esUsuarioActual;
+                UITheme.StyleButton(btnDesactivarReactivar, UITheme.DangerColor);
             }
             else
             {
-                btnDesactivarReactivar.Text = "REACTIVAR";
+                btnDesactivarReactivar.Text = "Reactivar Usuario";
                 btnDesactivarReactivar.BackColor = UITheme.SuccessColor;
                 btnDesactivarReactivar.Enabled = true;
+                UITheme.StyleButton(btnDesactivarReactivar, UITheme.SuccessColor);
             }
         }
 
         private void BtnDesactivarReactivar_Click(object sender, EventArgs e)
         {
-            if (dgvUsuarios.SelectedRows.Count == 0)
+            if (_usuarioSeleccionado == null)
             {
                 MessageBox.Show("Seleccione un usuario.", "Aviso", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            int idUsuario = Convert.ToInt32(dgvUsuarios.SelectedRows[0].Cells[0].Value);
-            object valEstado2 = dgvUsuarios.SelectedRows[0].Cells[6].Value;
-            bool activo = valEstado2 != null && valEstado2.ToString() == "Activo";
+            int idUsuario = _usuarioSeleccionado.IdUsuario;
+            bool activo = _usuarioSeleccionado.Activo;
 
             if (activo)
             {
@@ -327,8 +996,9 @@ namespace SistemaPOS.Forms
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                DialogResult result = MessageBox.Show("¿Desactivar este usuario? No podrá iniciar sesión.", "Confirmar",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                DialogResult result = MessageBox.Show(
+                    string.Format("¿Desactivar al usuario '{0}'? No podrá iniciar sesión.", _usuarioSeleccionado.NombreUsuario),
+                    "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                 if (result != DialogResult.Yes) return;
                 try
                 {
@@ -347,13 +1017,9 @@ namespace SistemaPOS.Forms
             }
             else
             {
-                object valNombre = dgvUsuarios.SelectedRows[0].Cells[2].Value;
-                object valRol = dgvUsuarios.SelectedRows[0].Cells[3].Value;
-                string nombre = valNombre != null ? valNombre.ToString() : "";
-                string rol = valRol != null ? valRol.ToString() : RolesPermisos.Vendedor;
                 try
                 {
-                    UsuarioService.ActualizarUsuario(idUsuario, nombre, rol, true);
+                    UsuarioService.ActualizarUsuario(idUsuario, _usuarioSeleccionado.NombreCompleto, _usuarioSeleccionado.Rol, true);
                     CargarUsuarios();
                     MessageBox.Show("Usuario reactivado correctamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -433,7 +1099,7 @@ namespace SistemaPOS.Forms
 
             panelContenido.Controls.Add(CrearLabel("Usuario (inicio de sesión):", 24, y));
             txtUsuario = CrearTextBox(24, y + 22, fullW);
-            txtUsuario.Enabled = !idUsuario.HasValue;
+            txtUsuario.Enabled = true;
             txtUsuario.MaxLength = MaxLongitudUsuario;
             panelContenido.Controls.Add(txtUsuario);
             y += 58;
@@ -486,7 +1152,6 @@ namespace SistemaPOS.Forms
             panelContenido.Controls.Add(cboRol);
             y += 58;
 
-            // Dos columnas bien separadas con etiquetas cortas que no se solapan
             panelContenido.Controls.Add(CrearLabel("PIN Tablet (4 dígitos, opcional):", 24, y));
             txtPinTablet = CrearTextBox(24, y + 22, 225);
             txtPinTablet.MaxLength = 8;
@@ -545,10 +1210,8 @@ namespace SistemaPOS.Forms
                 y += 46;
             }
 
-            // Espaciador final para scroll cómodo
             panelContenido.Controls.Add(new Panel { Location = new Point(0, y), Size = new Size(10, 10) });
 
-            // Footer fijo abajo (nunca tapado por el scroll)
             Panel pnlFooter = new Panel
             {
                 Dock = DockStyle.Bottom,
@@ -581,7 +1244,6 @@ namespace SistemaPOS.Forms
             btnCancelar.Click += (s, e) => { this.DialogResult = DialogResult.Cancel; this.Close(); };
             pnlFooter.Controls.Add(btnCancelar);
 
-            // Orden estricto de Dock: Fill primero, luego Bottom, luego Top
             this.Controls.Add(panelContenido);
             this.Controls.Add(pnlFooter);
             this.Controls.Add(header);
@@ -736,7 +1398,7 @@ namespace SistemaPOS.Forms
 
             try
             {
-                bool exito = UsuarioService.ActualizarUsuario(idUsuario.Value, nombreCompleto, cboRol.SelectedItem.ToString(), chkActivo.Checked);
+                bool exito = UsuarioService.ActualizarUsuario(idUsuario.Value, nombreCompleto, cboRol.SelectedItem.ToString(), chkActivo.Checked, usuario);
                 if (exito)
                 {
                     UsuarioService.ActualizarCredencialesTablet(idUsuario.Value, txtPinTablet.Text, txtCodigoCredencial.Text);

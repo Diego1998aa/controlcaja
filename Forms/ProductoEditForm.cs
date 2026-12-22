@@ -269,7 +269,7 @@ namespace SistemaPOS.Forms
 
             if (idProducto.HasValue)
             {
-                txtStock.BackColor = Color.FromArgb(40, 50, 65);
+                txtStock.BackColor = ThemeEngine.C(40, 50, 65);
                 Label lblStockNota = new Label
                 {
                     Text = "Los cambios de stock generan un movimiento automático",
@@ -295,7 +295,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "⏰ Controlar fecha de vencimiento y lote para este producto",
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(96, 165, 250),
+                ForeColor = ThemeEngine.C(96, 165, 250),
                 Location = new Point(lx, y),
                 Size = new Size(fw, 24),
                 AutoSize = true

@@ -111,7 +111,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 98,
-                BackColor = Color.FromArgb(17, 24, 39),
+                BackColor = ThemeEngine.C(17, 24, 39),
                 Radius = 12,
                 Padding = new Padding(15, 8, 15, 8)
             };
@@ -139,7 +139,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "",
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(234, 179, 8), // Amarillo
+                ForeColor = ThemeEngine.C(234, 179, 8), // Amarillo
                 Dock = DockStyle.Bottom,
                 Height = 18,
                 TextAlign = ContentAlignment.MiddleCenter,
@@ -158,7 +158,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 52,
-                BackColor = Color.FromArgb(24, 32, 47),
+                BackColor = ThemeEngine.C(24, 32, 47),
                 Radius = 10,
                 Padding = new Padding(12, 8, 12, 8)
             };
@@ -240,7 +240,7 @@ namespace SistemaPOS.Forms
                     Font = new Font("Segoe UI", 8f, FontStyle.Bold),
                     Cursor = Cursors.Hand
                 };
-                UITheme.StyleButton(btnP, val == 0 ? Color.FromArgb(75, 85, 99) : Color.FromArgb(45, 55, 72));
+                UITheme.StyleButton(btnP, val == 0 ? ThemeEngine.C(75, 85, 99) : ThemeEngine.C(45, 55, 72));
                 btnP.Click += (s, e) =>
                 {
                     txtDescuentoValor.Text = val.ToString();
@@ -311,7 +311,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 195,
-                BackColor = Color.FromArgb(24, 32, 47),
+                BackColor = ThemeEngine.C(24, 32, 47),
                 Padding = new Padding(15, 10, 15, 10),
                 Visible = false
             };
@@ -410,7 +410,7 @@ namespace SistemaPOS.Forms
                 Height = 32,
                 Font = new Font("Segoe UI", 11, FontStyle.Bold),
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                BackColor = Color.FromArgb(55, 65, 81),
+                BackColor = ThemeEngine.C(55, 65, 81),
                 ForeColor = UITheme.TextPrimary,
                 FlatStyle = FlatStyle.Flat
             };
@@ -502,8 +502,8 @@ namespace SistemaPOS.Forms
                 Text = "💳 Cobrar en POS Transbank",
                 Location = new Point(285, 140),
                 Size = new Size(220, 36),
-                ButtonColor = Color.FromArgb(59, 130, 246),
-                HoverColor = Color.FromArgb(96, 165, 250),
+                ButtonColor = ThemeEngine.C(59, 130, 246),
+                HoverColor = ThemeEngine.C(96, 165, 250),
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 Radius = 6,
                 Visible = false
@@ -571,8 +571,8 @@ namespace SistemaPOS.Forms
                 Text = "💳 POS",
                 Location = new Point(472, 46),
                 Size = new Size(80, 28),
-                ButtonColor = Color.FromArgb(59, 130, 246),
-                HoverColor = Color.FromArgb(96, 165, 250),
+                ButtonColor = ThemeEngine.C(59, 130, 246),
+                HoverColor = ThemeEngine.C(96, 165, 250),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 Radius = 6
             };
@@ -628,7 +628,7 @@ namespace SistemaPOS.Forms
             {
                 Location = new Point(15, 130),
                 Size = new Size(650, 75),
-                BackColor = Color.FromArgb(17, 24, 39),
+                BackColor = ThemeEngine.C(17, 24, 39),
                 BorderStyle = BorderStyle.FixedSingle
             };
 
@@ -673,7 +673,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Bottom,
                 Height = 65,
-                BackColor = Color.FromArgb(17, 24, 39),
+                BackColor = ThemeEngine.C(17, 24, 39),
                 Padding = new Padding(15, 8, 15, 8)
             };
 
@@ -825,8 +825,8 @@ namespace SistemaPOS.Forms
             RoundedButton btn = new RoundedButton
             {
                 Text = texto,
-                ButtonColor = Color.FromArgb(55, 65, 81),
-                HoverColor = Color.FromArgb(75, 85, 99),
+                ButtonColor = ThemeEngine.C(55, 65, 81),
+                HoverColor = ThemeEngine.C(75, 85, 99),
                 Size = new Size(135, 28),
                 Radius = 6,
                 Font = new Font("Segoe UI", 7.5f, FontStyle.Bold)
@@ -841,13 +841,13 @@ namespace SistemaPOS.Forms
             {
                 Text = texto,
                 Size = new Size(85, 32),
-                BackColor = Color.FromArgb(45, 55, 72),
+                BackColor = ThemeEngine.C(45, 55, 72),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
-            btn.FlatAppearance.BorderColor = Color.FromArgb(75, 85, 99);
+            btn.FlatAppearance.BorderColor = ThemeEngine.C(75, 85, 99);
             btn.Click += (s, e) =>
             {
                 if (texto == "Exacto")
@@ -1060,7 +1060,7 @@ namespace SistemaPOS.Forms
             else
             {
                 lblMixtoPendiente.Text = string.Format("⚠ Sobran {0:C} en la asignación", Math.Abs(diferencia));
-                lblMixtoPendiente.ForeColor = Color.FromArgb(234, 179, 8); // Amarillo
+                lblMixtoPendiente.ForeColor = ThemeEngine.C(234, 179, 8); // Amarillo
             }
 
             // Vuelto en efectivo

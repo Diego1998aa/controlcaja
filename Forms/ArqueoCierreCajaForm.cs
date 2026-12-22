@@ -126,7 +126,7 @@ namespace SistemaPOS.Forms
                 Height = 44,
                 Font = new Font("Segoe UI", 20, FontStyle.Bold),
                 TextAlign = HorizontalAlignment.Right,
-                BackColor = Color.FromArgb(55, 65, 81),
+                BackColor = ThemeEngine.C(55, 65, 81),
                 ForeColor = UITheme.SuccessColor
             };
             txtEfectivoReal.TextChanged += (s, e) => RecalcularDiferencia();
@@ -156,7 +156,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 110,
-                BackColor = Color.FromArgb(17, 24, 39),
+                BackColor = ThemeEngine.C(17, 24, 39),
                 Padding = new Padding(12)
             };
 
@@ -202,7 +202,7 @@ namespace SistemaPOS.Forms
                 Height = 55,
                 Multiline = true,
                 Font = new Font("Segoe UI", 9.5f),
-                BackColor = Color.FromArgb(55, 65, 81),
+                BackColor = ThemeEngine.C(55, 65, 81),
                 ForeColor = UITheme.TextPrimary
             };
             pnlDerecha.Controls.Add(txtObservaciones);
@@ -414,7 +414,7 @@ namespace SistemaPOS.Forms
             else if (dif > 0)
             {
                 lblDiferencia.Text = string.Format("▲ SOBRANTE: +{0:C0}", dif);
-                lblDiferencia.ForeColor = Color.FromArgb(56, 189, 248); // Celeste claro
+                lblDiferencia.ForeColor = ThemeEngine.C(56, 189, 248); // Celeste claro
             }
             else
             {

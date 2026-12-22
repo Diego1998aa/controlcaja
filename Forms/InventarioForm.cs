@@ -1,25 +1,64 @@
 using System;
-using System.IO;
-using System.Windows.Forms;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
 using System.Linq;
-using SistemaPOS.Models;
-using SistemaPOS.Services;
+using System.Windows.Forms;
 using SistemaPOS.Data;
 using SistemaPOS.Helpers;
+using SistemaPOS.Models;
+using SistemaPOS.Services;
 
 namespace SistemaPOS.Forms
 {
     public partial class InventarioForm : Form
     {
+        private enum FiltroEstadoInventario
+        {
+            Todos,
+            BajoStock,
+            PorVencer,
+            Vencidos
+        }
+
         private DataGridView dgvProductos;
         private TextBox txtBuscar;
+        private Button btnLimpiarBusqueda;
         private ComboBox cboCategoria;
-        private CheckBox chkBajoStock;
-        private ComboBox cboFiltroVencimiento;
         private Label lblConteo;
+
+        // Pills de filtro rápido
+        private Button pillTodos;
+        private Button pillBajoStock;
+        private Button pillPorVencer;
+        private Button pillVencidos;
+        private FiltroEstadoInventario filtroActivo = FiltroEstadoInventario.Todos;
+
+        // Panel lateral de detalle
         private Panel pnlDetalle;
-        private Label lblDetNombre, lblDetInfoRow;
+        private Panel pnlDetEmpty;
+        private Panel pnlDetBody;
+        private Label lblDetCategoria;
+        private Label lblDetEstado;
+        private Label lblDetNombre;
+        private Label lblDetCodigo;
+        private Label lblDetPrecioVenta;
+        private Label lblDetPrecioCompra;
+        private Label lblDetMargen;
+        private Label lblDetStockValor;
+        private Label lblDetStockMin;
+        private Panel pnlStockBar;
+        private Label lblDetCaducidad;
+        private Label lblDetLote;
+        private Button btnDetEditar;
+        private Button btnDetAjustar;
+        private Button btnDetMerma;
+        private Button btnDetMovs;
+        private Button btnDetEliminar;
+
+        private List<Producto> _productosCache = new List<Producto>();
+        private Producto _productoSeleccionado;
         private string filtroVencimientoInicial = null;
 
         public InventarioForm(string filtroVencimiento = null)
@@ -36,9 +75,14 @@ namespace SistemaPOS.Forms
 
             InitializeComponent();
 
-            if (!string.IsNullOrEmpty(filtroVencimientoInicial) && cboFiltroVencimiento.Items.Contains(filtroVencimientoInicial))
+            if (!string.IsNullOrEmpty(filtroVencimientoInicial))
             {
-                cboFiltroVencimiento.SelectedItem = filtroVencimientoInicial;
+                if (filtroVencimientoInicial.IndexOf("Vencid", StringComparison.OrdinalIgnoreCase) >= 0)
+                    filtroActivo = FiltroEstadoInventario.Vencidos;
+                else if (filtroVencimientoInicial.IndexOf("Crític", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         filtroVencimientoInicial.IndexOf("Próxim", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         filtroVencimientoInicial.IndexOf("Vencer", StringComparison.OrdinalIgnoreCase) >= 0)
+                    filtroActivo = FiltroEstadoInventario.PorVencer;
             }
 
             CargarProductos();
@@ -46,88 +90,114 @@ namespace SistemaPOS.Forms
 
         private void InitializeComponent()
         {
-            this.Text          = "Gestión de Inventario | ZyncPOS";
-            this.Size          = new Size(1150, 680);
-            this.MinimumSize   = new Size(950, 520);
+            this.Text = "Gestión de Inventario | ZyncPOS";
+            this.Size = new Size(1240, 720);
+            this.MinimumSize = new Size(1020, 560);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.Sizable;
-            this.MaximizeBox   = true;
-            this.MinimizeBox   = true;
-            this.BackColor     = UITheme.DarkBackground;
-            this.KeyPreview    = true;
-            this.KeyDown      += (s, e) => { if (e.KeyCode == Keys.F5) CargarProductos(); };
+            this.MaximizeBox = true;
+            this.MinimizeBox = true;
+            this.BackColor = UITheme.DarkBackground;
+            this.KeyPreview = true;
+            this.KeyDown += (s, e) => { if (e.KeyCode == Keys.F5) CargarProductos(); };
+            UITheme.AplicarIcono(this);
 
             // ══════════════════════════════════════════
-            // HEADER  (con carrito de supermercado)
+            // HEADER
             // ══════════════════════════════════════════
             Panel header = UITheme.CrearHeaderBar(
-                "\U0001F6D2  Gestión de Inventario",
-                "Administre sus productos y stock  •  F5 para actualizar");
+                "Gestión de Inventario",
+                "Administre su catálogo, precios, stock y vencimientos  •  F5 para actualizar");
 
             // ══════════════════════════════════════════
-            // BARRA DE FILTROS (Organizada en 2 filas limpias y elegantes)
+            // TOOLBAR SUPERIOR (Buscador + Categoría + Acciones + Pills)
             // ══════════════════════════════════════════
-            Panel pnlFiltros = new Panel
+            Panel pnlToolbar = new Panel
             {
-                Dock      = DockStyle.Top,
-                Height    = 86,
-                BackColor = Color.FromArgb(12, 28, 52),
-                Padding   = new Padding(14, 6, 14, 6)
+                Dock = DockStyle.Top,
+                Height = 100,
+                BackColor = UITheme.PanelBackground,
+                Padding = new Padding(16, 10, 16, 8)
+            };
+            pnlToolbar.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(p, 0, pnlToolbar.Height - 1, pnlToolbar.Width, pnlToolbar.Height - 1);
             };
 
-            // Contenedor moderno para el buscador con icono permanente y borde sutil
+            // Buscador moderno con bordes redondeados
             Panel pnlSearch = new Panel
             {
-                Location  = new Point(14, 8),
-                Size      = new Size(290, 32),
-                BackColor = Color.FromArgb(20, 38, 66)
+                Location = new Point(16, 12),
+                Size = new Size(310, 34),
+                BackColor = UITheme.InputBackground
             };
             pnlSearch.Paint += (s, e) =>
             {
-                using (Pen p = new Pen(Color.FromArgb(50, 85, 130), 1))
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Rectangle rect = new Rectangle(0, 0, pnlSearch.Width - 1, pnlSearch.Height - 1);
+                using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 7))
+                using (Pen p = new Pen(UITheme.BorderLight, 1))
                 {
-                    e.Graphics.DrawRectangle(p, 0, 0, pnlSearch.Width - 1, pnlSearch.Height - 1);
+                    e.Graphics.DrawPath(p, path);
                 }
             };
 
             Label lblIconSearch = new Label
             {
-                Text      = "🔍",
-                Font      = UITheme.CreateIconGlyphFont("🔍", 10.5f),
-                ForeColor = UITheme.AccentColor,
-                Location  = new Point(8, 7),
-                Size      = new Size(20, 20),
+                Text = "🔍",
+                Font = UITheme.CreateIconGlyphFont("🔍", 10f),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(8, 7),
+                Size = new Size(22, 20),
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter
             };
 
             txtBuscar = new TextBox
             {
-                Location    = new Point(32, 6),
-                Width       = 248,
-                Font        = new Font("Segoe UI", 10),
+                Location = new Point(34, 8),
+                Width = 244,
+                Font = new Font("Segoe UI", 9.75f),
                 BorderStyle = BorderStyle.None,
-                BackColor   = Color.FromArgb(20, 38, 66),
-                ForeColor   = Color.White
+                BackColor = UITheme.InputBackground,
+                ForeColor = UITheme.TextPrimary
             };
 
             Label lblPlaceholder = new Label
             {
-                Text      = "Buscar producto o SKU...",
-                Font      = new Font("Segoe UI", 9.5f, FontStyle.Italic),
-                ForeColor = Color.FromArgb(148, 163, 184),
-                Location  = new Point(32, 6),
-                AutoSize  = true,
-                BackColor = Color.FromArgb(20, 38, 66),
-                Cursor    = Cursors.IBeam
+                Text = "Buscar producto, código, SKU o lote...",
+                Font = new Font("Segoe UI", 9.25f),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(34, 8),
+                AutoSize = true,
+                BackColor = Color.Transparent,
+                Cursor = Cursors.IBeam
             };
 
+            btnLimpiarBusqueda = new Button
+            {
+                Text = "✕",
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                BackColor = UITheme.InputBackground,
+                FlatStyle = FlatStyle.Flat,
+                Location = new Point(282, 4),
+                Size = new Size(24, 26),
+                Cursor = Cursors.Hand,
+                Visible = false
+            };
+            btnLimpiarBusqueda.FlatAppearance.BorderSize = 0;
+            btnLimpiarBusqueda.Click += (s, e) => { txtBuscar.Text = ""; txtBuscar.Focus(); };
+
             lblPlaceholder.Click += (s, e) => txtBuscar.Focus();
-            lblIconSearch.Click  += (s, e) => txtBuscar.Focus();
+            lblIconSearch.Click += (s, e) => txtBuscar.Focus();
 
             Action actualizarPlaceholder = () =>
             {
-                lblPlaceholder.Visible = string.IsNullOrEmpty(txtBuscar.Text);
+                bool vacio = string.IsNullOrEmpty(txtBuscar.Text);
+                lblPlaceholder.Visible = vacio;
+                btnLimpiarBusqueda.Visible = !vacio;
             };
 
             txtBuscar.TextChanged += (s, e) =>
@@ -135,24 +205,25 @@ namespace SistemaPOS.Forms
                 actualizarPlaceholder();
                 CargarProductos();
             };
-            txtBuscar.GotFocus  += (s, e) => { if (!string.IsNullOrEmpty(txtBuscar.Text)) lblPlaceholder.Visible = false; };
+            txtBuscar.GotFocus += (s, e) => { if (!string.IsNullOrEmpty(txtBuscar.Text)) lblPlaceholder.Visible = false; };
             txtBuscar.LostFocus += (s, e) => actualizarPlaceholder();
 
             pnlSearch.Controls.Add(lblPlaceholder);
             pnlSearch.Controls.Add(txtBuscar);
             pnlSearch.Controls.Add(lblIconSearch);
+            pnlSearch.Controls.Add(btnLimpiarBusqueda);
 
             // ComboBox de categorías
             cboCategoria = new ComboBox
             {
-                Width         = 180,
-                Height        = 32,
-                Location      = new Point(314, 8),
+                Width = 195,
+                Height = 34,
+                Location = new Point(336, 13),
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                ItemHeight    = 22
+                ItemHeight = 24
             };
             UITheme.StyleComboBox(cboCategoria);
-            cboCategoria.DrawMode  = DrawMode.OwnerDrawFixed;
+            cboCategoria.DrawMode = DrawMode.OwnerDrawFixed;
             cboCategoria.DrawItem += (s, e) =>
             {
                 e.DrawBackground();
@@ -161,137 +232,233 @@ namespace SistemaPOS.Forms
                 using (SolidBrush bg = new SolidBrush(sel ? UITheme.PrimaryColor : UITheme.InputBackground))
                     e.Graphics.FillRectangle(bg, e.Bounds);
                 if (e.Index >= 0)
-                    using (SolidBrush fg = new SolidBrush(UITheme.TextPrimary))
+                    using (SolidBrush fg = new SolidBrush(sel ? Color.White : UITheme.TextPrimary))
                         e.Graphics.DrawString(cbo.GetItemText(cbo.Items[e.Index]),
-                            cbo.Font, fg, e.Bounds.X + 4, e.Bounds.Y + 3);
+                            cbo.Font, fg, e.Bounds.X + 8, e.Bounds.Y + 4);
             };
             cboCategoria.SelectedIndexChanged += (s, e) => CargarProductos();
 
-            // ComboBox de filtro de caducidad y vencimiento
-            cboFiltroVencimiento = new ComboBox
-            {
-                Width         = 205,
-                Height        = 32,
-                Location      = new Point(504, 8),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                ItemHeight    = 22
-            };
-            int diasUrgente = DatabaseHelper.GetConfigInt("Vencimiento_DiasAlertaUrgente", 7);
-            int diasPreventivo = DatabaseHelper.GetConfigInt("Vencimiento_DiasAlertaPreventiva", 15);
-            cboFiltroVencimiento.Items.Add("⏰ Todos los vencimientos");
-            cboFiltroVencimiento.Items.Add("🔴 Solo Vencidos");
-            cboFiltroVencimiento.Items.Add(string.Format("🟠 Críticos ({0}d)", diasUrgente));
-            cboFiltroVencimiento.Items.Add(string.Format("⚠️ Próximos a vencer ({0}d)", diasPreventivo));
-            cboFiltroVencimiento.Items.Add("✅ Vigentes con control");
-            cboFiltroVencimiento.SelectedIndex = 0;
-            UITheme.StyleComboBox(cboFiltroVencimiento);
-            cboFiltroVencimiento.DrawMode  = DrawMode.OwnerDrawFixed;
-            cboFiltroVencimiento.DrawItem += (s, e) =>
-            {
-                e.DrawBackground();
-                var cbo = (ComboBox)s;
-                bool sel = (e.State & DrawItemState.Selected) != 0;
-                using (SolidBrush bg = new SolidBrush(sel ? UITheme.PrimaryColor : UITheme.InputBackground))
-                    e.Graphics.FillRectangle(bg, e.Bounds);
-                if (e.Index >= 0)
-                    using (SolidBrush fg = new SolidBrush(UITheme.TextPrimary))
-                        e.Graphics.DrawString(cbo.GetItemText(cbo.Items[e.Index]),
-                            cbo.Font, fg, e.Bounds.X + 4, e.Bounds.Y + 3);
-            };
-            cboFiltroVencimiento.SelectedIndexChanged += (s, e) => CargarProductos();
+            // Botones de acción en fila 1 (alineados a la derecha para responsividad)
+            int rightX = pnlToolbar.Width - 16;
 
-            // CheckBox de bajo stock
-            chkBajoStock = new CheckBox
-            {
-                Text      = "⚠️ Solo Bajo stock",
-                Font      = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = UITheme.WarningColor,
-                Location  = new Point(720, 12),
-                AutoSize  = true
-            };
-            chkBajoStock.CheckedChanged += (s, e) => CargarProductos();
-
-            // ── FILA 2: BOTONES DE ACCIÓN (Y = 46, Height = 32) ───────────────────
-            Button btnAgregar = null;
+            // 1. Botón Primario: + Nuevo Producto
             if (SesionActual.TienePermiso(Permiso.EditarProductos))
             {
-                btnAgregar = new Button
+                Button btnAgregar = new Button
                 {
-                    Text     = "➕ Nuevo Producto",
-                    Location = new Point(14, 46),
-                    Width    = 145,
-                    Height   = 32
+                    Text = "+ Nuevo Producto",
+                    Size = new Size(152, 34),
+                    Location = new Point(rightX - 152, 12),
+                    Anchor = AnchorStyles.Top | AnchorStyles.Right
                 };
-                UITheme.StyleButton(btnAgregar, UITheme.SuccessColor);
+                UITheme.StyleButton(btnAgregar, UITheme.PrimaryColor);
                 btnAgregar.Click += BtnAgregar_Click;
-                pnlFiltros.Controls.Add(btnAgregar);
+                pnlToolbar.Controls.Add(btnAgregar);
+                rightX -= 160;
             }
 
-            Button btnImportarCSV = null;
-            if (SesionActual.TienePermiso(Permiso.EditarProductos))
-            {
-                btnImportarCSV = new Button
-                {
-                    Text     = "📥 Importar CSV",
-                    Location = new Point(167, 46),
-                    Width    = 135,
-                    Height   = 32
-                };
-                UITheme.StyleButton(btnImportarCSV, Color.FromArgb(13, 148, 136));
-                btnImportarCSV.Click += (s, e) =>
-                {
-                    using (var f = new ImportarProductosForm())
-                    {
-                        if (f.ShowDialog(this) == DialogResult.OK)
-                        {
-                            CargarProductos();
-                        }
-                    }
-                };
-                pnlFiltros.Controls.Add(btnImportarCSV);
-            }
+            // 2. Botón Menú Herramientas ▾
+            ContextMenuStrip menuHerramientas = ConstruirMenuHerramientas();
+            Button btnHerramientas = CrearBotonSecundario("Herramientas ▾", new Size(130, 34));
+            btnHerramientas.Location = new Point(rightX - 130, 12);
+            btnHerramientas.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnHerramientas.Click += (s, e) => menuHerramientas.Show(btnHerramientas, new Point(0, btnHerramientas.Height + 4));
+            pnlToolbar.Controls.Add(btnHerramientas);
+            rightX -= 138;
 
-            // Botón Actualizar
-            Button btnActualizar = new Button
-            {
-                Text     = "⟳ Refrescar",
-                Location = new Point(310, 46),
-                Width    = 115,
-                Height   = 32
-            };
-            UITheme.StyleButton(btnActualizar, UITheme.AccentColor);
-            btnActualizar.Click += (s, e) => CargarProductos();
-
-            // Botón Escanear con Cámara
-            Button btnEscanearCam = new Button
-            {
-                Text     = "📷 Escanear",
-                Location = new Point(433, 46),
-                Width    = 115,
-                Height   = 32
-            };
-            UITheme.StyleButton(btnEscanearCam, UITheme.PrimaryColor);
+            // 3. Botón Escanear
+            Button btnEscanearCam = CrearBotonSecundario("Escanear", new Size(96, 34));
+            btnEscanearCam.Location = new Point(rightX - 96, 12);
+            btnEscanearCam.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnEscanearCam.Click += (s, e) =>
             {
                 using (var cam = new CameraScannerForm(false))
                 {
                     if (cam.ShowDialog() == DialogResult.OK && !string.IsNullOrEmpty(cam.CodigoEscaneado))
-                    {
                         txtBuscar.Text = cam.CodigoEscaneado;
-                    }
                 }
             };
+            pnlToolbar.Controls.Add(btnEscanearCam);
+            rightX -= 104;
 
-            // Botón Diagnóstico de Escáner
-            Button btnDiagnostico = new Button
+            // 4. Botón Refrescar
+            Button btnActualizar = CrearBotonSecundario("⟳ Refrescar", new Size(106, 34));
+            btnActualizar.Location = new Point(rightX - 106, 12);
+            btnActualizar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnActualizar.Click += (s, e) => CargarProductos();
+            pnlToolbar.Controls.Add(btnActualizar);
+
+            // Fila 2 (Y = 58): Pills interactivas de estado
+            pillTodos = CrearPillFiltro("Todos (0)", FiltroEstadoInventario.Todos);
+            pillTodos.Location = new Point(16, 58);
+
+            pillBajoStock = CrearPillFiltro("Bajo Stock (0)", FiltroEstadoInventario.BajoStock);
+            pillBajoStock.Location = new Point(128, 58);
+
+            pillPorVencer = CrearPillFiltro("Por Vencer (0)", FiltroEstadoInventario.PorVencer);
+            pillPorVencer.Location = new Point(260, 58);
+
+            pillVencidos = CrearPillFiltro("Vencidos (0)", FiltroEstadoInventario.Vencidos);
+            pillVencidos.Location = new Point(394, 58);
+
+            lblConteo = new Label
             {
-                Text     = "🔬 Diagnóstico",
-                Location = new Point(556, 46),
-                Width    = 125,
-                Height   = 32
+                Text = "Cargando...",
+                Font = new Font("Segoe UI", 8.75f),
+                ForeColor = UITheme.TextMuted,
+                AutoSize = false,
+                Size = new Size(340, 26),
+                Location = new Point(pnlToolbar.Width - 356, 60),
+                TextAlign = ContentAlignment.MiddleRight,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                BackColor = Color.Transparent
             };
-            UITheme.StyleButton(btnDiagnostico, Color.FromArgb(107, 70, 193));
-            btnDiagnostico.Click += (s, e) =>
+
+            pnlToolbar.Controls.AddRange(new Control[]
+            {
+                pnlSearch, cboCategoria,
+                pillTodos, pillBajoStock, pillPorVencer, pillVencidos, lblConteo
+            });
+
+            // ══════════════════════════════════════════
+            // BARRA INFERIOR MINIMALISTA
+            // ══════════════════════════════════════════
+            Panel pnlFooter = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 28,
+                BackColor = UITheme.PanelBackground,
+                Padding = new Padding(16, 0, 16, 0)
+            };
+            pnlFooter.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(p, 0, 0, pnlFooter.Width, 0);
+            };
+
+            Label lblTip = new Label
+            {
+                Text = "Doble clic en un producto para editar  •  F5 para actualizar",
+                Font = new Font("Segoe UI", 8.25f),
+                ForeColor = UITheme.TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                Padding = new Padding(0, 6, 0, 0),
+                BackColor = Color.Transparent
+            };
+
+            Label lblEmpresa = new Label
+            {
+                Text = "Desarrollado por Urbanzync SpA",
+                Font = new Font("Segoe UI", 8.25f),
+                ForeColor = UITheme.TextMuted,
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                Padding = new Padding(0, 6, 0, 0),
+                BackColor = Color.Transparent
+            };
+
+            pnlFooter.Controls.Add(lblTip);
+            pnlFooter.Controls.Add(lblEmpresa);
+
+            // ══════════════════════════════════════════
+            // PANEL LATERAL DERECHO: PRODUCTO SELECCIONADO
+            // ══════════════════════════════════════════
+            pnlDetalle = ConstruirPanelDetalle();
+
+            // ══════════════════════════════════════════
+            // DATAGRIDVIEW DE PRODUCTOS
+            // ══════════════════════════════════════════
+            Panel pnlGridWrap = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = UITheme.DarkBackground,
+                Padding = new Padding(14, 12, 14, 12)
+            };
+
+            dgvProductos = new DataGridView
+            {
+                Dock = DockStyle.Fill,
+                AllowUserToAddRows = false,
+                RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                ReadOnly = true,
+                EditMode = DataGridViewEditMode.EditProgrammatically
+            };
+            UITheme.StyleDataGridView(dgvProductos);
+            dgvProductos.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dgvProductos.ColumnHeadersHeight = 42;
+            dgvProductos.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            dgvProductos.RowTemplate.Height = 42;
+            dgvProductos.DefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
+            dgvProductos.ColumnHeadersDefaultCellStyle.Padding = new Padding(8, 4, 8, 4);
+
+            ConfigurarColumnas();
+
+            dgvProductos.CellPainting += DgvProductos_CellPainting;
+            dgvProductos.DoubleClick += (s, e) => { if (SesionActual.TienePermiso(Permiso.EditarProductos)) BtnEditar_Click(s, e); };
+            dgvProductos.SelectionChanged += (s, e) => ActualizarDetalle();
+
+            pnlGridWrap.Controls.Add(dgvProductos);
+
+            // Orden de apilado Dock
+            this.Controls.Add(pnlGridWrap);   // Fill
+            this.Controls.Add(pnlDetalle);    // Right
+            this.Controls.Add(pnlFooter);     // Bottom
+            this.Controls.Add(pnlToolbar);    // Top
+            this.Controls.Add(header);        // Top exterior
+
+            CargarCategorias();
+            ActualizarEstilosPills();
+            ActualizarDetalle();
+        }
+
+        private ContextMenuStrip ConstruirMenuHerramientas()
+        {
+            var menu = new ContextMenuStrip
+            {
+                BackColor = UITheme.PanelBackground,
+                ForeColor = UITheme.TextPrimary,
+                Font = new Font("Segoe UI", 9.5f)
+            };
+
+            if (SesionActual.TienePermiso(Permiso.EditarProductos))
+            {
+                var itemImportar = new ToolStripMenuItem("Importar productos desde CSV...");
+                itemImportar.Click += (s, e) =>
+                {
+                    using (var f = new ImportarProductosForm())
+                    {
+                        if (f.ShowDialog(this) == DialogResult.OK)
+                            CargarProductos();
+                    }
+                };
+                menu.Items.Add(itemImportar);
+
+                var itemCategoria = new ToolStripMenuItem("Nueva categoría...");
+                itemCategoria.Click += BtnNuevaCategoria_Click;
+                menu.Items.Add(itemCategoria);
+
+                menu.Items.Add(new ToolStripSeparator());
+            }
+
+            var itemMermas = new ToolStripMenuItem("Historial de mermas...");
+            itemMermas.Click += (s, e) =>
+            {
+                using (var hm = new HistorialMermasForm())
+                    hm.ShowDialog(this);
+                CargarProductos();
+            };
+            menu.Items.Add(itemMermas);
+
+            var itemBalanza = new ToolStripMenuItem("Exportar PLUs balanza...");
+            itemBalanza.Click += BtnExportarPlusBalanza_Click;
+            menu.Items.Add(itemBalanza);
+
+            menu.Items.Add(new ToolStripSeparator());
+
+            var itemDiag = new ToolStripMenuItem("Diagnóstico de escáner...");
+            itemDiag.Click += (s, e) =>
             {
                 using (var test = new ScannerTestForm())
                 {
@@ -299,295 +466,412 @@ namespace SistemaPOS.Forms
                     CargarProductos();
                 }
             };
+            menu.Items.Add(itemDiag);
 
-            Button btnNuevaCategoria = null;
-            if (SesionActual.TienePermiso(Permiso.EditarProductos))
+            return menu;
+        }
+
+        private Button CrearBotonSecundario(string texto, Size size)
+        {
+            var btn = new Button
             {
-                btnNuevaCategoria = new Button
+                Text = texto,
+                Size = size,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = UITheme.InputBackground,
+                ForeColor = UITheme.TextPrimary,
+                Font = new Font("Segoe UI", 9.25f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btn.FlatAppearance.BorderSize = 0;
+
+            bool hover = false;
+            btn.MouseEnter += (s, e) => { hover = true; btn.Invalidate(); };
+            btn.MouseLeave += (s, e) => { hover = false; btn.Invalidate(); };
+            btn.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+                Color bg = hover ? UITheme.LightPanel : UITheme.InputBackground;
+                Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+                using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 7))
                 {
-                    Text     = "🏷️ + Categoría",
-                    Location = new Point(689, 46),
-                    Width    = 130,
-                    Height   = 32
-                };
-                UITheme.StyleButton(btnNuevaCategoria, UITheme.SecondaryColor);
-                btnNuevaCategoria.Click += BtnNuevaCategoria_Click;
-                pnlFiltros.Controls.Add(btnNuevaCategoria);
+                    using (SolidBrush br = new SolidBrush(bg))
+                        e.Graphics.FillPath(br, path);
+                    using (Pen pen = new Pen(UITheme.BorderLight, 1))
+                        e.Graphics.DrawPath(pen, path);
+                }
+                TextRenderer.DrawText(e.Graphics, btn.Text, btn.Font,
+                    new Rectangle(0, 0, btn.Width, btn.Height),
+                    btn.Enabled ? UITheme.TextPrimary : UITheme.TextMuted,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            };
+            return btn;
+        }
+
+        private Button CrearPillFiltro(string texto, FiltroEstadoInventario tipo)
+        {
+            var btn = new Button
+            {
+                Text = texto,
+                Size = new Size(120, 28),
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 8.75f, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Tag = tipo
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            btn.Click += (s, e) =>
+            {
+                filtroActivo = tipo;
+                ActualizarEstilosPills();
+                CargarProductos();
+            };
+            btn.Paint += PillFiltro_Paint;
+            return btn;
+        }
+
+        private void PillFiltro_Paint(object sender, PaintEventArgs e)
+        {
+            var btn = (Button)sender;
+            var tipo = (FiltroEstadoInventario)btn.Tag;
+            bool activo = (filtroActivo == tipo);
+
+            Color accent;
+            switch (tipo)
+            {
+                case FiltroEstadoInventario.BajoStock: accent = UITheme.WarningColor; break;
+                case FiltroEstadoInventario.PorVencer: accent = ThemeEngine.Pick(Color.FromArgb(234, 88, 12), Color.FromArgb(251, 146, 60)); break;
+                case FiltroEstadoInventario.Vencidos: accent = UITheme.DangerColor; break;
+                default: accent = UITheme.PrimaryColor; break;
             }
 
-            pnlFiltros.Controls.AddRange(new Control[] {
-                pnlSearch, cboCategoria, cboFiltroVencimiento, chkBajoStock,
-                btnActualizar, btnEscanearCam, btnDiagnostico
-            });
+            Color bg = activo
+                ? accent
+                : ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(30, 41, 59));
+            Color fg = activo ? Color.White : UITheme.TextSecondary;
+            Color border = activo ? accent : UITheme.BorderColor;
 
-            // ══════════════════════════════════════════
-            // BARRA DE ESTADO (conteo de productos)
-            // ══════════════════════════════════════════
-            Panel pnlStatus = new Panel
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            e.Graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            Rectangle rect = new Rectangle(0, 0, btn.Width - 1, btn.Height - 1);
+            using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 13))
             {
-                Dock      = DockStyle.Bottom,
-                Height    = 24,
-                BackColor = Color.FromArgb(10, 24, 45),
-                Padding   = new Padding(10, 3, 10, 0)
+                using (SolidBrush br = new SolidBrush(bg))
+                    e.Graphics.FillPath(br, path);
+                using (Pen pen = new Pen(border, 1))
+                    e.Graphics.DrawPath(pen, path);
+            }
+            TextRenderer.DrawText(e.Graphics, btn.Text, btn.Font,
+                new Rectangle(0, 0, btn.Width, btn.Height),
+                fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+
+        private void ActualizarEstilosPills()
+        {
+            pillTodos?.Invalidate();
+            pillBajoStock?.Invalidate();
+            pillPorVencer?.Invalidate();
+            pillVencidos?.Invalidate();
+        }
+
+        // ══════════════════════════════════════════
+        // PANEL LATERAL DE DETALLE
+        // ══════════════════════════════════════════
+        private Panel ConstruirPanelDetalle()
+        {
+            Panel panel = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 290,
+                BackColor = UITheme.PanelBackground,
+                Padding = new Padding(16)
+            };
+            panel.Paint += (s, e) =>
+            {
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                    e.Graphics.DrawLine(p, 0, 0, 0, panel.Height);
             };
 
-            lblConteo = new Label
+            // Estado vacío
+            pnlDetEmpty = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
+            Label lblEmpty = new Label
             {
-                Text      = "Cargando...",
-                Font      = new Font("Segoe UI", 8),
+                Text = "Seleccione un producto de la tabla para ver su ficha y acciones rápidas.",
+                Font = new Font("Segoe UI", 9.5f),
                 ForeColor = UITheme.TextMuted,
-                AutoSize  = true,
-                Location  = new Point(10, 4)
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.Transparent
             };
-            pnlStatus.Controls.Add(lblConteo);
+            pnlDetEmpty.Controls.Add(lblEmpty);
 
-            // ══════════════════════════════════════════
-            // PANEL INFERIOR: botones de acción + logo
-            // ══════════════════════════════════════════
-            Panel pnlBottom = new Panel
+            // Cuerpo con datos
+            pnlDetBody = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Visible = false };
+
+            Label lblSeccion = new Label
             {
-                Dock      = DockStyle.Bottom,
-                Height    = 70,
-                BackColor = Color.FromArgb(12, 28, 52),
-                Padding   = new Padding(15, 10, 15, 10)
-            };
-
-            // Separador superior del panel inferior
-            Panel sepBottom = new Panel
-            {
-                Dock      = DockStyle.Top,
-                Height    = 1,
-                BackColor = UITheme.WithAlpha(UITheme.PrimaryColor, 60)
-            };
-            pnlBottom.Controls.Add(sepBottom);
-
-            // Botones de acción (lado izquierdo)
-            int btnX = 15;
-
-            if (SesionActual.TienePermiso(Permiso.EditarProductos))
-            {
-                Button btnEditar = new Button
-                {
-                    Text     = "✏️ Editar",
-                    Width    = 115,
-                    Height   = 40,
-                    Location = new Point(btnX, 15)
-                };
-                UITheme.StyleButton(btnEditar, UITheme.PrimaryColor);
-                btnEditar.Click += BtnEditar_Click;
-                pnlBottom.Controls.Add(btnEditar);
-                btnX += 125;
-            }
-
-            if (SesionActual.TienePermiso(Permiso.AjustarStock))
-            {
-                Button btnAjustar = new Button
-                {
-                    Text     = "📦 Ajustar Stock",
-                    Width    = 135,
-                    Height   = 40,
-                    Location = new Point(btnX, 15)
-                };
-                UITheme.StyleButton(btnAjustar, UITheme.InfoColor);
-                btnAjustar.Click += BtnAjustarStock_Click;
-                pnlBottom.Controls.Add(btnAjustar);
-                btnX += 143;
-
-                Button btnMerma = new Button
-                {
-                    Text     = "📉 Merma",
-                    Width    = 105,
-                    Height   = 40,
-                    Location = new Point(btnX, 15)
-                };
-                UITheme.StyleButton(btnMerma, UITheme.WarningColor);
-                btnMerma.Click += BtnRegistrarMerma_Click;
-                pnlBottom.Controls.Add(btnMerma);
-                btnX += 113;
-            }
-
-            if (SesionActual.TienePermiso(Permiso.EditarProductos))
-            {
-                Button btnEliminar = new Button
-                {
-                    Text     = "🗑️ Eliminar",
-                    Width    = 105,
-                    Height   = 40,
-                    Location = new Point(btnX, 15)
-                };
-                UITheme.StyleButton(btnEliminar, UITheme.DangerColor);
-                btnEliminar.Click += BtnEliminar_Click;
-                pnlBottom.Controls.Add(btnEliminar);
-                btnX += 113;
-            }
-
-            Button btnHistorial = new Button
-            {
-                Text     = "📋 Movs.",
-                Width    = 95,
-                Height   = 40,
-                Location = new Point(btnX, 15)
-            };
-            UITheme.StyleButton(btnHistorial, Color.FromArgb(99, 102, 241));
-            btnHistorial.Click += BtnHistorial_Click;
-            pnlBottom.Controls.Add(btnHistorial);
-            btnX += 103;
-
-            Button btnHistorialMermas = new Button
-            {
-                Text     = "📉 Ver Mermas",
-                Width    = 120,
-                Height   = 40,
-                Location = new Point(btnX, 15)
-            };
-            UITheme.StyleButton(btnHistorialMermas, Color.FromArgb(180, 83, 9));
-            btnHistorialMermas.Click += (s, e) => { using (var hm = new HistorialMermasForm()) hm.ShowDialog(this); CargarProductos(); };
-            pnlBottom.Controls.Add(btnHistorialMermas);
-            btnX += 128;
-
-            Button btnExportarBalanza = new Button
-            {
-                Text     = "⚖️ PLUs Balanza",
-                Width    = 130,
-                Height   = 40,
-                Location = new Point(btnX, 15)
-            };
-            UITheme.StyleButton(btnExportarBalanza, Color.FromArgb(13, 148, 136));
-            btnExportarBalanza.Click += BtnExportarPlusBalanza_Click;
-            pnlBottom.Controls.Add(btnExportarBalanza);
-
-            // ── Logo + nombre empresa (lado derecho del panel inferior) ──────
-            Panel pnlLogoArea = new Panel
-            {
-                Dock      = DockStyle.Right,
-                Width     = 250,
+                Text = "PRODUCTO SELECCIONADO",
+                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(0, 0),
+                AutoSize = true,
                 BackColor = Color.Transparent
             };
 
-            PictureBox picLogo = new PictureBox
+            lblDetCategoria = new Label
             {
-                Size      = new Size(90, 40),
-                Location  = new Point(12, 14),
-                SizeMode  = PictureBoxSizeMode.Zoom,
-                BackColor = Color.Transparent
-            };
-            string logoPath = Path.Combine(Application.StartupPath, "Resources", "logo.png");
-            if (File.Exists(logoPath))
-            {
-                try { picLogo.Image = Image.FromFile(logoPath); }
-                catch { /* sin imagen si falla */ }
-            }
-
-            Label lblEmpresa = new Label
-            {
-                Text      = "Desarrollado por Urbanzync SpA",
-                Font      = new Font("Segoe UI", 8),
-                ForeColor = UITheme.TextMuted,
-                AutoSize  = true,
-                Location  = new Point(108, 26)
+                Text = "Categoría",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = UITheme.PrimaryColor,
+                BackColor = UITheme.WithAlpha(UITheme.PrimaryColor, 22),
+                Padding = new Padding(6, 2, 6, 2),
+                AutoSize = true,
+                Location = new Point(0, 22)
             };
 
-            pnlLogoArea.Controls.Add(picLogo);
-            pnlLogoArea.Controls.Add(lblEmpresa);
-            pnlBottom.Controls.Add(pnlLogoArea);
-
-            // ══════════════════════════════════════════
-            // DATAGRIDVIEW DE PRODUCTOS
-            // ══════════════════════════════════════════
-            dgvProductos = new DataGridView
+            lblDetEstado = new Label
             {
-                Dock       = DockStyle.Fill,
-                AllowUserToAddRows = false,
-                RowHeadersVisible  = false,
-                SelectionMode      = DataGridViewSelectionMode.FullRowSelect,
-                ReadOnly           = true,
-                EditMode           = DataGridViewEditMode.EditProgrammatically
-            };
-            UITheme.StyleDataGridView(dgvProductos);
-            ConfigurarColumnas();
-
-            // Paleta azul marino para el inventario
-            dgvProductos.DefaultCellStyle.BackColor          = Color.FromArgb(22, 48, 82);
-            dgvProductos.DefaultCellStyle.ForeColor          = Color.FromArgb(220, 230, 245);
-            dgvProductos.DefaultCellStyle.SelectionBackColor = Color.FromArgb(49, 130, 206);
-            dgvProductos.DefaultCellStyle.SelectionForeColor = Color.FromArgb(240, 248, 255);
-
-            dgvProductos.AlternatingRowsDefaultCellStyle.BackColor          = Color.FromArgb(17, 40, 70);
-            dgvProductos.AlternatingRowsDefaultCellStyle.ForeColor          = Color.FromArgb(200, 215, 235);
-            dgvProductos.AlternatingRowsDefaultCellStyle.SelectionBackColor = Color.FromArgb(49, 130, 206);
-            dgvProductos.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.FromArgb(240, 248, 255);
-
-            dgvProductos.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(12, 28, 52);
-            dgvProductos.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(180, 200, 230);
-            dgvProductos.ColumnHeadersHeight = 44;
-            dgvProductos.RowTemplate.Height  = 40;
-            dgvProductos.GridColor           = Color.FromArgb(30, 58, 95);
-
-            dgvProductos.DoubleClick      += (s, e) => { if (SesionActual.TienePermiso(Permiso.EditarProductos)) BtnEditar_Click(s, e); };
-            dgvProductos.SelectionChanged += (s, e) => ActualizarDetalle();
-
-            // ══════════════════════════════════════════
-            // PANEL DETALLE DEL PRODUCTO SELECCIONADO
-            // ══════════════════════════════════════════
-            pnlDetalle = new Panel
-            {
-                Dock      = DockStyle.Bottom,
-                Height    = 68,
-                BackColor = Color.FromArgb(15, 35, 65)
-            };
-
-            Panel sepDetalle = new Panel
-            {
-                Dock      = DockStyle.Top,
-                Height    = 1,
-                BackColor = UITheme.WithAlpha(UITheme.TextSecondary, 50)
-            };
-
-            Label lblDetTitulo = new Label
-            {
-                Text      = "PRODUCTO SELECCIONADO",
-                Font      = new Font("Segoe UI", 7, FontStyle.Bold),
-                ForeColor = UITheme.TextMuted,
-                Location  = new Point(15, 6),
-                AutoSize  = true
+                Text = "Activo",
+                Font = new Font("Segoe UI", 8f, FontStyle.Bold),
+                ForeColor = UITheme.SuccessColor,
+                BackColor = UITheme.WithAlpha(UITheme.SuccessColor, 22),
+                Padding = new Padding(6, 2, 6, 2),
+                AutoSize = true,
+                Location = new Point(185, 22)
             };
 
             lblDetNombre = new Label
             {
-                Text      = "Haga clic en una fila de la tabla para inspeccionar el producto",
-                Font      = new Font("Segoe UI", 10, FontStyle.Bold),
-                ForeColor = Color.FromArgb(100, 160, 220),
-                Location  = new Point(15, 20),
-                AutoSize  = true
+                Text = "",
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                ForeColor = UITheme.TextPrimary,
+                Location = new Point(0, 52),
+                Size = new Size(256, 46),
+                BackColor = Color.Transparent
             };
 
-            lblDetInfoRow = new Label
+            lblDetCodigo = new Label
             {
-                Text      = "",
-                Font      = new Font("Segoe UI", 8),
+                Text = "",
+                Font = new Font("Segoe UI", 8.75f),
                 ForeColor = UITheme.TextSecondary,
-                Location  = new Point(15, 46),
-                AutoSize  = true
+                Location = new Point(0, 100),
+                Size = new Size(256, 20),
+                BackColor = Color.Transparent
             };
 
-            pnlDetalle.Controls.Add(sepDetalle);
-            pnlDetalle.Controls.Add(lblDetTitulo);
-            pnlDetalle.Controls.Add(lblDetNombre);
-            pnlDetalle.Controls.Add(lblDetInfoRow);
+            // Tarjeta de Precios
+            Panel cardPrecios = CrearTarjetaDetalle(new Point(0, 128), new Size(256, 98));
+            Label lblTitPV = new Label
+            {
+                Text = "PRECIO DE VENTA",
+                Font = new Font("Segoe UI", 7.25f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(12, 10),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+            lblDetPrecioVenta = new Label
+            {
+                Text = "$0",
+                Font = new Font("Segoe UI", 16f, FontStyle.Bold),
+                ForeColor = UITheme.TextPrimary,
+                Location = new Point(10, 24),
+                Size = new Size(232, 30),
+                BackColor = Color.Transparent
+            };
+            lblDetPrecioCompra = new Label
+            {
+                Text = "Compra: $0",
+                Font = new Font("Segoe UI", 8.75f),
+                ForeColor = UITheme.TextSecondary,
+                Location = new Point(12, 64),
+                Size = new Size(135, 20),
+                BackColor = Color.Transparent
+            };
+            lblDetMargen = new Label
+            {
+                Text = "Margen: 0%",
+                Font = new Font("Segoe UI", 8.75f, FontStyle.Bold),
+                ForeColor = UITheme.SuccessColor,
+                Location = new Point(146, 64),
+                Size = new Size(98, 20),
+                TextAlign = ContentAlignment.MiddleRight,
+                BackColor = Color.Transparent
+            };
+            cardPrecios.Controls.AddRange(new Control[] { lblTitPV, lblDetPrecioVenta, lblDetPrecioCompra, lblDetMargen });
 
-            // ══════════════════════════════════════════
-            // AGREGAR AL FORMULARIO  (orden → posición)
-            //   Los docked al mismo borde se "apilan":
-            //   el ÚLTIMO en Controls[] = más exterior.
-            // ══════════════════════════════════════════
-            this.Controls.Add(dgvProductos);  // Fill  – zona central
-            this.Controls.Add(pnlDetalle);    // Bottom – justo debajo del grid
-            this.Controls.Add(pnlStatus);     // Bottom – sobre pnlBottom
-            this.Controls.Add(pnlBottom);     // Bottom – borde inferior
-            this.Controls.Add(pnlFiltros);    // Top    – justo bajo el header
-            this.Controls.Add(header);        // Top    – borde superior
+            // Tarjeta de Stock
+            Panel cardStock = CrearTarjetaDetalle(new Point(0, 236), new Size(256, 84));
+            Label lblTitStock = new Label
+            {
+                Text = "CONTROL DE STOCK",
+                Font = new Font("Segoe UI", 7.25f, FontStyle.Bold),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(12, 10),
+                AutoSize = true,
+                BackColor = Color.Transparent
+            };
+            lblDetStockValor = new Label
+            {
+                Text = "0 uds.",
+                Font = new Font("Segoe UI", 13f, FontStyle.Bold),
+                ForeColor = UITheme.TextPrimary,
+                Location = new Point(12, 28),
+                Size = new Size(130, 26),
+                BackColor = Color.Transparent
+            };
+            lblDetStockMin = new Label
+            {
+                Text = "Mín: 0",
+                Font = new Font("Segoe UI", 8.75f),
+                ForeColor = UITheme.TextSecondary,
+                Location = new Point(145, 33),
+                Size = new Size(99, 20),
+                TextAlign = ContentAlignment.MiddleRight,
+                BackColor = Color.Transparent
+            };
+            pnlStockBar = new Panel
+            {
+                Location = new Point(12, 62),
+                Size = new Size(232, 8),
+                BackColor = UITheme.BorderColor
+            };
+            pnlStockBar.Paint += PnlStockBar_Paint;
+            cardStock.Controls.AddRange(new Control[] { lblTitStock, lblDetStockValor, lblDetStockMin, pnlStockBar });
 
-            CargarCategorias();
+            // Info de Caducidad y Lote
+            lblDetCaducidad = new Label
+            {
+                Text = "",
+                Font = new Font("Segoe UI", 8.75f, FontStyle.Bold),
+                ForeColor = UITheme.TextSecondary,
+                Location = new Point(0, 330),
+                Size = new Size(256, 20),
+                BackColor = Color.Transparent
+            };
+            lblDetLote = new Label
+            {
+                Text = "",
+                Font = new Font("Segoe UI", 8.5f),
+                ForeColor = UITheme.TextMuted,
+                Location = new Point(0, 350),
+                Size = new Size(256, 20),
+                BackColor = Color.Transparent
+            };
+
+            // Acciones contextuales en la parte inferior del panel
+            Panel pnlAcciones = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 132,
+                BackColor = Color.Transparent
+            };
+
+            int yAcc = 0;
+            if (SesionActual.TienePermiso(Permiso.EditarProductos))
+            {
+                btnDetEditar = new Button
+                {
+                    Text = "Editar Producto",
+                    Location = new Point(0, yAcc),
+                    Size = new Size(256, 36)
+                };
+                UITheme.StyleButton(btnDetEditar, UITheme.PrimaryColor);
+                btnDetEditar.Click += BtnEditar_Click;
+                pnlAcciones.Controls.Add(btnDetEditar);
+                yAcc += 44;
+            }
+
+            if (SesionActual.TienePermiso(Permiso.AjustarStock))
+            {
+                btnDetAjustar = CrearBotonSecundario("Ajustar Stock", new Size(124, 34));
+                btnDetAjustar.Location = new Point(0, yAcc);
+                btnDetAjustar.Click += BtnAjustarStock_Click;
+
+                btnDetMerma = CrearBotonSecundario("Merma", new Size(124, 34));
+                btnDetMerma.Location = new Point(132, yAcc);
+                btnDetMerma.Click += BtnRegistrarMerma_Click;
+
+                pnlAcciones.Controls.Add(btnDetAjustar);
+                pnlAcciones.Controls.Add(btnDetMerma);
+                yAcc += 42;
+            }
+
+            btnDetMovs = CrearBotonSecundario("Movimientos", new Size(SesionActual.TienePermiso(Permiso.EditarProductos) ? 124 : 256, 34));
+            btnDetMovs.Location = new Point(0, yAcc);
+            btnDetMovs.Click += BtnHistorial_Click;
+            pnlAcciones.Controls.Add(btnDetMovs);
+
+            if (SesionActual.TienePermiso(Permiso.EditarProductos))
+            {
+                btnDetEliminar = new Button
+                {
+                    Text = "Eliminar",
+                    Location = new Point(132, yAcc),
+                    Size = new Size(124, 34)
+                };
+                UITheme.StyleButton(btnDetEliminar, UITheme.DangerColor);
+                btnDetEliminar.Click += BtnEliminar_Click;
+                pnlAcciones.Controls.Add(btnDetEliminar);
+            }
+
+            pnlDetBody.Controls.AddRange(new Control[]
+            {
+                lblSeccion, lblDetCategoria, lblDetEstado, lblDetNombre, lblDetCodigo,
+                cardPrecios, cardStock, lblDetCaducidad, lblDetLote, pnlAcciones
+            });
+
+            panel.Controls.Add(pnlDetBody);
+            panel.Controls.Add(pnlDetEmpty);
+            return panel;
+        }
+
+        private Panel CrearTarjetaDetalle(Point loc, Size size)
+        {
+            var card = new Panel
+            {
+                Location = loc,
+                Size = size,
+                BackColor = UITheme.InputBackground
+            };
+            card.Paint += (s, e) =>
+            {
+                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                Rectangle rect = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
+                using (GraphicsPath path = UITheme.CreateRoundedPath(rect, 8))
+                using (Pen p = new Pen(UITheme.BorderColor, 1))
+                {
+                    e.Graphics.DrawPath(p, path);
+                }
+            };
+            return card;
+        }
+
+        private void PnlStockBar_Paint(object sender, PaintEventArgs e)
+        {
+            var p = (Panel)sender;
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (SolidBrush bg = new SolidBrush(UITheme.BorderColor))
+                e.Graphics.FillRectangle(bg, 0, 0, p.Width, p.Height);
+
+            if (_productoSeleccionado == null) return;
+
+            int actual = Math.Max(0, _productoSeleccionado.StockActual);
+            int refMax = Math.Max(_productoSeleccionado.StockMinimo * 2, Math.Max(actual, 10));
+            float pct = Math.Min(1f, (float)actual / refMax);
+            int fillW = Math.Max(actual > 0 ? 6 : 0, (int)(p.Width * pct));
+
+            Color barColor = _productoSeleccionado.SinStock()
+                ? UITheme.DangerColor
+                : (_productoSeleccionado.TieneBajoStock() ? UITheme.WarningColor : UITheme.SuccessColor);
+
+            if (fillW > 0)
+            {
+                using (SolidBrush fg = new SolidBrush(barColor))
+                    e.Graphics.FillRectangle(fg, 0, 0, fillW, p.Height);
+            }
         }
 
         // ──────────────────────────────────────────────────────────────────────
@@ -596,59 +880,159 @@ namespace SistemaPOS.Forms
         private void ConfigurarColumnas()
         {
             dgvProductos.Columns.Clear();
-            dgvProductos.Columns.Add("IdProducto",   "ID");
-            dgvProductos.Columns.Add("Codigo",        "Código");
-            dgvProductos.Columns.Add("Nombre",        "Producto");
-            dgvProductos.Columns.Add("Categoria",     "Categoría");
-            dgvProductos.Columns.Add("PrecioCompra",  "P. Compra");
-            dgvProductos.Columns.Add("PrecioVenta",   "P. Venta");
-            dgvProductos.Columns.Add("Margen",        "% Margen");
-            dgvProductos.Columns.Add("Stock",         "Stock");
-            dgvProductos.Columns.Add("StockMin",      "Mín.");
-            dgvProductos.Columns.Add("Lote",          "Lote");
-            dgvProductos.Columns.Add("Vencimiento",   "Vence");
-            dgvProductos.Columns.Add("Caducidad",     "Caducidad");
-            dgvProductos.Columns.Add("Estado",        "Estado");
+            dgvProductos.Columns.Add("IdProducto", "ID");
+            dgvProductos.Columns.Add("Codigo", "Código");
+            dgvProductos.Columns.Add("Nombre", "Producto");
+            dgvProductos.Columns.Add("Categoria", "Categoría");
+            dgvProductos.Columns.Add("PrecioCompra", "P. Compra");
+            dgvProductos.Columns.Add("PrecioVenta", "P. Venta");
+            dgvProductos.Columns.Add("Margen", "Margen");
+            dgvProductos.Columns.Add("Stock", "Stock");
+            dgvProductos.Columns.Add("Caducidad", "Vencimiento");
+            dgvProductos.Columns.Add("Estado", "Estado");
 
             dgvProductos.Columns["IdProducto"].Visible = false;
 
-            // Distribución proporcional de ancho (FillWeight) y anchos mínimos
-            dgvProductos.Columns["Codigo"].FillWeight       = 62;
-            dgvProductos.Columns["Nombre"].FillWeight       = 145;
-            dgvProductos.Columns["Categoria"].FillWeight    = 68;
+            dgvProductos.Columns["Codigo"].FillWeight = 78;
+            dgvProductos.Columns["Nombre"].FillWeight = 175;
+            dgvProductos.Columns["Categoria"].FillWeight = 78;
             dgvProductos.Columns["PrecioCompra"].FillWeight = 62;
-            dgvProductos.Columns["PrecioVenta"].FillWeight  = 62;
-            dgvProductos.Columns["Margen"].FillWeight       = 52;
-            dgvProductos.Columns["Stock"].FillWeight        = 44;
-            dgvProductos.Columns["StockMin"].FillWeight     = 40;
-            dgvProductos.Columns["Lote"].FillWeight         = 48;
-            dgvProductos.Columns["Vencimiento"].FillWeight  = 58;
-            dgvProductos.Columns["Caducidad"].FillWeight    = 75;
-            dgvProductos.Columns["Estado"].FillWeight       = 48;
+            dgvProductos.Columns["PrecioVenta"].FillWeight = 62;
+            dgvProductos.Columns["Margen"].FillWeight = 56;
+            dgvProductos.Columns["Stock"].FillWeight = 68;
+            dgvProductos.Columns["Caducidad"].FillWeight = 98;
+            dgvProductos.Columns["Estado"].FillWeight = 56;
 
-            dgvProductos.Columns["Codigo"].MinimumWidth       = 80;
-            dgvProductos.Columns["Nombre"].MinimumWidth       = 150;
-            dgvProductos.Columns["Categoria"].MinimumWidth    = 80;
-            dgvProductos.Columns["PrecioCompra"].MinimumWidth = 72;
-            dgvProductos.Columns["PrecioVenta"].MinimumWidth  = 72;
-            dgvProductos.Columns["Margen"].MinimumWidth       = 62;
-            dgvProductos.Columns["Stock"].MinimumWidth        = 50;
-            dgvProductos.Columns["StockMin"].MinimumWidth     = 45;
-            dgvProductos.Columns["Lote"].MinimumWidth         = 55;
-            dgvProductos.Columns["Vencimiento"].MinimumWidth  = 75;
-            dgvProductos.Columns["Caducidad"].MinimumWidth    = 90;
-            dgvProductos.Columns["Estado"].MinimumWidth       = 55;
+            dgvProductos.Columns["Codigo"].MinimumWidth = 95;
+            dgvProductos.Columns["Nombre"].MinimumWidth = 170;
+            dgvProductos.Columns["Categoria"].MinimumWidth = 85;
+            dgvProductos.Columns["PrecioCompra"].MinimumWidth = 76;
+            dgvProductos.Columns["PrecioVenta"].MinimumWidth = 76;
+            dgvProductos.Columns["Margen"].MinimumWidth = 68;
+            dgvProductos.Columns["Stock"].MinimumWidth = 76;
+            dgvProductos.Columns["Caducidad"].MinimumWidth = 108;
+            dgvProductos.Columns["Estado"].MinimumWidth = 66;
 
-            // Alineación de columnas numéricas y de control
             dgvProductos.Columns["PrecioCompra"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            dgvProductos.Columns["PrecioVenta"].DefaultCellStyle.Alignment  = DataGridViewContentAlignment.MiddleRight;
-            dgvProductos.Columns["Margen"].DefaultCellStyle.Alignment       = DataGridViewContentAlignment.MiddleCenter;
-            dgvProductos.Columns["Stock"].DefaultCellStyle.Alignment        = DataGridViewContentAlignment.MiddleCenter;
-            dgvProductos.Columns["StockMin"].DefaultCellStyle.Alignment     = DataGridViewContentAlignment.MiddleCenter;
-            dgvProductos.Columns["Lote"].DefaultCellStyle.Alignment         = DataGridViewContentAlignment.MiddleCenter;
-            dgvProductos.Columns["Vencimiento"].DefaultCellStyle.Alignment  = DataGridViewContentAlignment.MiddleCenter;
-            dgvProductos.Columns["Caducidad"].DefaultCellStyle.Alignment    = DataGridViewContentAlignment.MiddleCenter;
-            dgvProductos.Columns["Estado"].DefaultCellStyle.Alignment       = DataGridViewContentAlignment.MiddleCenter;
+            dgvProductos.Columns["PrecioVenta"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            dgvProductos.Columns["Margen"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvProductos.Columns["Stock"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvProductos.Columns["Caducidad"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvProductos.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        }
+
+        private void DgvProductos_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            string colName = dgvProductos.Columns[e.ColumnIndex].Name;
+            if (colName != "Stock" && colName != "Caducidad" && colName != "Estado") return;
+
+            int id = Convert.ToInt32(dgvProductos.Rows[e.RowIndex].Cells["IdProducto"].Value);
+            Producto prod = _productosCache.FirstOrDefault(p => p.IdProducto == id);
+            if (prod == null) return;
+
+            bool selected = (e.State & DataGridViewElementStates.Selected) != 0;
+            e.PaintBackground(e.CellBounds, true);
+
+            string texto = e.FormattedValue != null ? e.FormattedValue.ToString() : "";
+            Color pillBg = Color.Transparent;
+            Color pillFg = selected ? Color.White : UITheme.TextPrimary;
+            bool drawPill = false;
+
+            if (colName == "Stock")
+            {
+                if (prod.SinStock())
+                {
+                    drawPill = true;
+                    pillBg = selected ? Color.FromArgb(185, 28, 28) : ThemeEngine.Pick(Color.FromArgb(254, 226, 226), Color.FromArgb(127, 29, 29));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(185, 28, 28), Color.FromArgb(254, 202, 202));
+                }
+                else if (prod.TieneBajoStock())
+                {
+                    drawPill = true;
+                    pillBg = selected ? Color.FromArgb(180, 83, 9) : ThemeEngine.Pick(Color.FromArgb(254, 243, 199), Color.FromArgb(120, 53, 15));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(180, 83, 9), Color.FromArgb(253, 230, 138));
+                }
+                else
+                {
+                    pillFg = selected ? Color.White : UITheme.TextPrimary;
+                }
+            }
+            else if (colName == "Caducidad")
+            {
+                int diasUrgente = DatabaseHelper.GetConfigInt("Vencimiento_DiasAlertaUrgente", 7);
+                int diasPreventivo = DatabaseHelper.GetConfigInt("Vencimiento_DiasAlertaPreventiva", 15);
+
+                if (prod.EstaVencido())
+                {
+                    drawPill = true;
+                    pillBg = selected ? Color.FromArgb(185, 28, 28) : ThemeEngine.Pick(Color.FromArgb(254, 226, 226), Color.FromArgb(127, 29, 29));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(185, 28, 28), Color.FromArgb(254, 202, 202));
+                }
+                else if (prod.ProximoAVencer(diasUrgente))
+                {
+                    drawPill = true;
+                    pillBg = selected ? Color.FromArgb(194, 65, 12) : ThemeEngine.Pick(Color.FromArgb(255, 237, 213), Color.FromArgb(124, 45, 18));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(194, 65, 12), Color.FromArgb(254, 215, 170));
+                }
+                else if (prod.ProximoAVencer(diasPreventivo))
+                {
+                    drawPill = true;
+                    pillBg = selected ? Color.FromArgb(161, 98, 7) : ThemeEngine.Pick(Color.FromArgb(254, 249, 195), Color.FromArgb(113, 63, 18));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(161, 98, 7), Color.FromArgb(254, 240, 138));
+                }
+                else if (prod.TieneControlVencimiento())
+                {
+                    drawPill = true;
+                    pillBg = selected ? Color.FromArgb(4, 120, 87) : ThemeEngine.Pick(Color.FromArgb(209, 250, 229), Color.FromArgb(6, 78, 59));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(4, 120, 87), Color.FromArgb(167, 243, 208));
+                }
+                else
+                {
+                    pillFg = selected ? Color.White : UITheme.TextMuted;
+                }
+            }
+            else if (colName == "Estado")
+            {
+                drawPill = true;
+                bool activo = string.Equals(prod.Estado, "Activo", StringComparison.OrdinalIgnoreCase);
+                if (activo)
+                {
+                    pillBg = selected ? Color.FromArgb(4, 120, 87) : ThemeEngine.Pick(Color.FromArgb(220, 252, 231), Color.FromArgb(20, 83, 45));
+                    pillFg = selected ? Color.White : ThemeEngine.Pick(Color.FromArgb(21, 128, 61), Color.FromArgb(134, 239, 172));
+                }
+                else
+                {
+                    pillBg = selected ? UITheme.SecondaryColor : ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(51, 65, 85));
+                    pillFg = selected ? Color.White : UITheme.TextMuted;
+                }
+            }
+
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            if (drawPill)
+            {
+                int padX = 8;
+                int pillH = 24;
+                int pillW = Math.Max(46, Math.Min(e.CellBounds.Width - 10, TextRenderer.MeasureText(texto, e.CellStyle.Font).Width + padX * 2));
+                Rectangle pillRect = new Rectangle(
+                    e.CellBounds.X + (e.CellBounds.Width - pillW) / 2,
+                    e.CellBounds.Y + (e.CellBounds.Height - pillH) / 2,
+                    pillW, pillH);
+
+                using (GraphicsPath path = UITheme.CreateRoundedPath(pillRect, 11))
+                using (SolidBrush br = new SolidBrush(pillBg))
+                {
+                    e.Graphics.FillPath(br, path);
+                }
+            }
+
+            Font drawFont = drawPill ? new Font("Segoe UI", 8.5f, FontStyle.Bold) : e.CellStyle.Font;
+            TextRenderer.DrawText(e.Graphics, texto, drawFont, e.CellBounds, pillFg,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            if (drawPill) drawFont.Dispose();
+
+            e.Handled = true;
         }
 
         // ──────────────────────────────────────────────────────────────────────
@@ -666,107 +1050,98 @@ namespace SistemaPOS.Forms
 
         private void CargarProductos()
         {
-            string busqueda    = txtBuscar.Text.Trim().ToLower();
+            string busqueda = txtBuscar.Text.Trim().ToLower();
             string categoriaSel = cboCategoria.SelectedItem != null ? cboCategoria.SelectedItem.ToString() : null;
-            bool   bajoStock   = chkBajoStock.Checked;
-            string filtroVenc  = cboFiltroVencimiento != null && cboFiltroVencimiento.SelectedItem != null
-                ? cboFiltroVencimiento.SelectedItem.ToString() : null;
 
-            var productos = ProductoService.ObtenerTodos();
-
-            if (!string.IsNullOrEmpty(busqueda))
-                productos = productos.Where(p =>
-                    p.Nombre.ToLower().Contains(busqueda) ||
-                    (p.CodigoBarras ?? "").ToLower().Contains(busqueda) ||
-                    (p.SKU ?? "").ToLower().Contains(busqueda) ||
-                    (p.Lote ?? "").ToLower().Contains(busqueda)).ToList();
-
-            if (categoriaSel != "Todas las categorías" && !string.IsNullOrEmpty(categoriaSel))
-                productos = productos.Where(p => p.NombreCategoria == categoriaSel).ToList();
-
-            if (bajoStock)
-                productos = productos.Where(p => p.TieneBajoStock() || p.SinStock()).ToList();
+            var todos = ProductoService.ObtenerTodos();
+            _productosCache = todos;
 
             int diasUrgente = DatabaseHelper.GetConfigInt("Vencimiento_DiasAlertaUrgente", 7);
             int diasPreventivo = DatabaseHelper.GetConfigInt("Vencimiento_DiasAlertaPreventiva", 15);
 
-            if (filtroVenc == "🔴 Solo Vencidos")
+            // Actualizar contadores en Pills (sobre el catálogo completo)
+            int totalTodos = todos.Count;
+            int totalBajoStock = todos.Count(p => p.TieneBajoStock() || p.SinStock());
+            int totalPorVencer = todos.Count(p => p.ProximoAVencer(diasPreventivo));
+            int totalVencidos = todos.Count(p => p.EstaVencido());
+
+            pillTodos.Text = string.Format("Todos ({0})", totalTodos);
+            pillBajoStock.Text = string.Format("Bajo Stock ({0})", totalBajoStock);
+            pillPorVencer.Text = string.Format("Por Vencer ({0})", totalPorVencer);
+            pillVencidos.Text = string.Format("Vencidos ({0})", totalVencidos);
+            ActualizarEstilosPills();
+
+            var filtrados = todos.AsEnumerable();
+
+            if (!string.IsNullOrEmpty(busqueda))
             {
-                productos = productos.Where(p => p.EstaVencido()).ToList();
-            }
-            else if (filtroVenc != null && filtroVenc.StartsWith("🟠"))
-            {
-                productos = productos.Where(p => p.ProximoAVencer(diasUrgente)).ToList();
-            }
-            else if (filtroVenc != null && filtroVenc.StartsWith("⚠️"))
-            {
-                productos = productos.Where(p => p.ProximoAVencer(diasPreventivo)).ToList();
-            }
-            else if (filtroVenc == "✅ Vigentes con control")
-            {
-                productos = productos.Where(p => p.TieneControlVencimiento() && !p.EstaVencido() && !p.ProximoAVencer(diasPreventivo)).ToList();
+                filtrados = filtrados.Where(p =>
+                    (p.Nombre ?? "").ToLower().Contains(busqueda) ||
+                    (p.CodigoBarras ?? "").ToLower().Contains(busqueda) ||
+                    (p.SKU ?? "").ToLower().Contains(busqueda) ||
+                    (p.Lote ?? "").ToLower().Contains(busqueda));
             }
 
+            if (categoriaSel != "Todas las categorías" && !string.IsNullOrEmpty(categoriaSel))
+                filtrados = filtrados.Where(p => p.NombreCategoria == categoriaSel);
+
+            switch (filtroActivo)
+            {
+                case FiltroEstadoInventario.BajoStock:
+                    filtrados = filtrados.Where(p => p.TieneBajoStock() || p.SinStock());
+                    break;
+                case FiltroEstadoInventario.PorVencer:
+                    filtrados = filtrados.Where(p => p.ProximoAVencer(diasPreventivo));
+                    break;
+                case FiltroEstadoInventario.Vencidos:
+                    filtrados = filtrados.Where(p => p.EstaVencido());
+                    break;
+            }
+
+            var lista = filtrados.ToList();
+
             dgvProductos.Rows.Clear();
-            foreach (var p in productos)
+            foreach (var p in lista)
             {
                 string margen = p.PrecioVenta > 0
                     ? string.Format("{0:F1}%", ((p.PrecioVenta - p.PrecioCompra) / p.PrecioVenta) * 100)
                     : "—";
 
-                string strLote = !string.IsNullOrWhiteSpace(p.Lote) ? p.Lote : "—";
-                string strVenc = p.FechaVencimiento.HasValue ? p.FechaVencimiento.Value.ToString("dd/MM/yyyy") : "—";
+                string stockTexto = p.SinStock()
+                    ? string.Format("0 / {0}", p.StockMinimo)
+                    : (p.TieneBajoStock() ? string.Format("{0} / {1}", p.StockActual, p.StockMinimo) : p.StockActual.ToString());
 
-                int rowIndex = dgvProductos.Rows.Add(
+                string vencTexto;
+                if (p.FechaVencimiento.HasValue)
+                {
+                    if (p.EstaVencido())
+                        vencTexto = string.Format("Vencido ({0:dd/MM/yy})", p.FechaVencimiento.Value);
+                    else if (p.ProximoAVencer(diasPreventivo))
+                        vencTexto = string.Format("{0}d ({1:dd/MM/yy})", p.DiasRestantesVencimiento ?? 0, p.FechaVencimiento.Value);
+                    else
+                        vencTexto = string.Format("{0:dd/MM/yy}", p.FechaVencimiento.Value);
+                }
+                else
+                {
+                    vencTexto = "Sin control";
+                }
+
+                dgvProductos.Rows.Add(
                     p.IdProducto,
-                    p.CodigoBarras,
+                    string.IsNullOrWhiteSpace(p.CodigoBarras) ? (p.SKU ?? "—") : p.CodigoBarras,
                     p.Nombre,
                     p.NombreCategoria,
                     p.PrecioCompra.ToString("C"),
                     p.PrecioVenta.ToString("C"),
                     margen,
-                    p.StockActual,
-                    p.StockMinimo,
-                    strLote,
-                    strVenc,
-                    p.EstadoVencimientoTexto,
+                    stockTexto,
+                    vencTexto,
                     p.Estado
                 );
-
-                // Semáforo visual: Vencido (Rojo) > Crítico (Naranjo) > Preventivo (Amarillo) > Sin stock (Rojo oscuro) > Bajo stock (Azul)
-                if (p.EstaVencido())
-                {
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(90, 20, 25);
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.FromArgb(255, 170, 170);
-                }
-                else if (p.ProximoAVencer(diasUrgente))
-                {
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(100, 48, 16);
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.FromArgb(255, 205, 145);
-                }
-                else if (p.ProximoAVencer(diasPreventivo))
-                {
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(85, 65, 15);
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.FromArgb(255, 230, 140);
-                }
-                else if (p.SinStock())
-                {
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(100, 28, 32);
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.FromArgb(255, 130, 130);
-                }
-                else if (p.TieneBajoStock())
-                {
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.BackColor = Color.FromArgb(20, 55, 105);
-                    dgvProductos.Rows[rowIndex].DefaultCellStyle.ForeColor = Color.FromArgb(140, 210, 255);
-                }
             }
 
-            int totalVencidos, totalUrgentes, totalPreventivos;
-            ProductoService.ContarAlertasVencimiento(out totalVencidos, out totalUrgentes, out totalPreventivos, diasUrgente, diasPreventivo);
-            int bajoStockCount = productos.Count(p => p.TieneBajoStock() || p.SinStock());
-
-            lblConteo.Text = string.Format("Mostrando: {0} producto(s)  |  ⚠️ Bajo Stock: {1}  |  🔴 Vencidos: {2}  |  🟠 Críticos ({3}d): {4}  |  ⏰ Prev. ({5}d): {6}",
-                productos.Count, bajoStockCount, totalVencidos, diasUrgente, totalUrgentes, diasPreventivo, totalPreventivos);
+            lblConteo.Text = string.Format("Mostrando {0} de {1} productos", lista.Count, totalTodos);
+            ActualizarDetalle();
         }
 
         // ──────────────────────────────────────────────────────────────────────
@@ -833,10 +1208,9 @@ namespace SistemaPOS.Forms
 
         private void BtnEditar_Click(object sender, EventArgs e)
         {
-            if (dgvProductos.SelectedRows.Count > 0)
+            if (_productoSeleccionado != null)
             {
-                int id = Convert.ToInt32(dgvProductos.SelectedRows[0].Cells["IdProducto"].Value);
-                if (new ProductoEditForm(id).ShowDialog() == DialogResult.OK)
+                if (new ProductoEditForm(_productoSeleccionado.IdProducto).ShowDialog() == DialogResult.OK)
                     CargarProductos();
             }
             else
@@ -856,13 +1230,9 @@ namespace SistemaPOS.Forms
 
         private void AbrirAjusteStockSeleccionado(bool comoMerma)
         {
-            if (dgvProductos.SelectedRows.Count > 0)
+            if (_productoSeleccionado != null)
             {
-                int    id     = Convert.ToInt32(dgvProductos.SelectedRows[0].Cells["IdProducto"].Value);
-                string nombre = dgvProductos.SelectedRows[0].Cells["Nombre"].Value.ToString();
-                int    stock  = Convert.ToInt32(dgvProductos.SelectedRows[0].Cells["Stock"].Value);
-
-                if (new AjustarStockForm(id, nombre, stock, comoMerma).ShowDialog() == DialogResult.OK)
+                if (new AjustarStockForm(_productoSeleccionado.IdProducto, _productoSeleccionado.Nombre, _productoSeleccionado.StockActual, comoMerma).ShowDialog() == DialogResult.OK)
                     CargarProductos();
             }
             else
@@ -916,18 +1286,15 @@ namespace SistemaPOS.Forms
 
         private void BtnEliminar_Click(object sender, EventArgs e)
         {
-            if (dgvProductos.SelectedRows.Count > 0)
+            if (_productoSeleccionado != null)
             {
-                int    id     = Convert.ToInt32(dgvProductos.SelectedRows[0].Cells["IdProducto"].Value);
-                string nombre = dgvProductos.SelectedRows[0].Cells["Nombre"].Value.ToString();
-
                 if (MessageBox.Show(
-                        string.Format("¿Está seguro de eliminar el producto '{0}'?", nombre),
+                        string.Format("¿Está seguro de eliminar el producto '{0}'?", _productoSeleccionado.Nombre),
                         "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                 {
                     try
                     {
-                        if (ProductoService.DesactivarProducto(id))
+                        if (ProductoService.DesactivarProducto(_productoSeleccionado.IdProducto))
                         {
                             MessageBox.Show("Producto eliminado correctamente.", "Éxito",
                                 MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -951,11 +1318,9 @@ namespace SistemaPOS.Forms
 
         private void BtnHistorial_Click(object sender, EventArgs e)
         {
-            if (dgvProductos.SelectedRows.Count > 0)
+            if (_productoSeleccionado != null)
             {
-                int    id     = Convert.ToInt32(dgvProductos.SelectedRows[0].Cells["IdProducto"].Value);
-                string nombre = dgvProductos.SelectedRows[0].Cells["Nombre"].Value.ToString();
-                new HistorialMovimientosForm(id, nombre).ShowDialog();
+                new HistorialMovimientosForm(_productoSeleccionado.IdProducto, _productoSeleccionado.Nombre).ShowDialog();
             }
             else
                 MessageBox.Show("Seleccione un producto para ver su historial.", "Información",
@@ -967,63 +1332,75 @@ namespace SistemaPOS.Forms
         // ──────────────────────────────────────────────────────────────────────
         private void ActualizarDetalle()
         {
-            if (dgvProductos.SelectedRows.Count == 0 ||
-                dgvProductos.SelectedRows[0].Cells["Nombre"].Value == null)
+            if (dgvProductos.SelectedRows.Count == 0 || dgvProductos.SelectedRows[0].Cells["IdProducto"].Value == null)
             {
-                lblDetNombre.Text      = "Haga clic en una fila de la tabla para inspeccionar el producto";
-                lblDetNombre.ForeColor = Color.FromArgb(100, 160, 220);
-                lblDetInfoRow.Text     = "";
+                _productoSeleccionado = null;
+                pnlDetBody.Visible = false;
+                pnlDetEmpty.Visible = true;
                 return;
             }
 
-            var    row      = dgvProductos.SelectedRows[0];
-            string nombre   = row.Cells["Nombre"].Value      != null ? row.Cells["Nombre"].Value.ToString()      : "—";
-            string codigo   = row.Cells["Codigo"].Value      != null ? row.Cells["Codigo"].Value.ToString()      : "—";
-            string cat      = row.Cells["Categoria"].Value   != null ? row.Cells["Categoria"].Value.ToString()   : "—";
-            string precioC  = row.Cells["PrecioCompra"].Value != null ? row.Cells["PrecioCompra"].Value.ToString() : "—";
-            string precioV  = row.Cells["PrecioVenta"].Value  != null ? row.Cells["PrecioVenta"].Value.ToString()  : "—";
-            string margen   = row.Cells["Margen"].Value      != null ? row.Cells["Margen"].Value.ToString()      : "—";
-            string stock    = row.Cells["Stock"].Value       != null ? row.Cells["Stock"].Value.ToString()       : "—";
-            string stockMin = row.Cells["StockMin"].Value    != null ? row.Cells["StockMin"].Value.ToString()    : "—";
-            string lote     = row.Cells["Lote"].Value        != null ? row.Cells["Lote"].Value.ToString()        : "—";
-            string caducidad = row.Cells["Caducidad"].Value   != null ? row.Cells["Caducidad"].Value.ToString()   : "—";
-            string estado   = row.Cells["Estado"].Value      != null ? row.Cells["Estado"].Value.ToString()      : "—";
+            int id = Convert.ToInt32(dgvProductos.SelectedRows[0].Cells["IdProducto"].Value);
+            _productoSeleccionado = _productosCache.FirstOrDefault(prod => prod.IdProducto == id);
 
-            lblDetNombre.Text = nombre;
-
-            int stockVal;
-            bool sinStock = int.TryParse(stock, out stockVal) && stockVal == 0;
-            bool vencido = caducidad.Contains("VENCIDO");
-            bool proxVencer = caducidad.Contains("Vence en");
-
-            if (vencido)
+            if (_productoSeleccionado == null)
             {
-                lblDetNombre.ForeColor  = UITheme.DangerColor;
-                lblDetInfoRow.ForeColor = Color.FromArgb(248, 113, 113);
+                pnlDetBody.Visible = false;
+                pnlDetEmpty.Visible = true;
+                return;
             }
-            else if (sinStock)
+
+            pnlDetEmpty.Visible = false;
+            pnlDetBody.Visible = true;
+
+            var p = _productoSeleccionado;
+            lblDetCategoria.Text = string.IsNullOrWhiteSpace(p.NombreCategoria) ? "General" : p.NombreCategoria;
+
+            bool activo = string.Equals(p.Estado, "Activo", StringComparison.OrdinalIgnoreCase);
+            lblDetEstado.Text = p.Estado ?? "Activo";
+            lblDetEstado.ForeColor = activo ? UITheme.SuccessColor : UITheme.TextMuted;
+            lblDetEstado.BackColor = UITheme.WithAlpha(activo ? UITheme.SuccessColor : UITheme.TextMuted, 22);
+
+            lblDetNombre.Text = p.Nombre ?? "—";
+            string cod = !string.IsNullOrWhiteSpace(p.CodigoBarras) ? p.CodigoBarras : (!string.IsNullOrWhiteSpace(p.SKU) ? p.SKU : "Sin código");
+            lblDetCodigo.Text = "Código: " + cod;
+
+            lblDetPrecioVenta.Text = p.PrecioVenta.ToString("C");
+            lblDetPrecioCompra.Text = "Compra: " + p.PrecioCompra.ToString("C");
+
+            if (p.PrecioVenta > 0)
             {
-                lblDetNombre.ForeColor  = UITheme.DangerColor;
-                lblDetInfoRow.ForeColor = UITheme.DangerColor;
-            }
-            else if (proxVencer)
-            {
-                lblDetNombre.ForeColor  = UITheme.WarningColor;
-                lblDetInfoRow.ForeColor = UITheme.WarningColor;
+                decimal margenPct = ((p.PrecioVenta - p.PrecioCompra) / p.PrecioVenta) * 100;
+                lblDetMargen.Text = string.Format("Margen: {0:F1}%", margenPct);
+                lblDetMargen.ForeColor = margenPct >= 15 ? UITheme.SuccessColor : (margenPct > 0 ? UITheme.WarningColor : UITheme.DangerColor);
             }
             else
             {
-                lblDetNombre.ForeColor  = UITheme.TextPrimary;
-                lblDetInfoRow.ForeColor = UITheme.TextSecondary;
+                lblDetMargen.Text = "Margen: —";
+                lblDetMargen.ForeColor = UITheme.TextMuted;
             }
 
-            string loteInfo = !string.IsNullOrEmpty(lote) && lote != "—" ? string.Format("   •   Lote: {0}", lote) : "";
-            string caducidadInfo = !string.IsNullOrEmpty(caducidad) && caducidad != "—" ? string.Format("   •   Caducidad: {0}", caducidad) : "";
+            lblDetStockValor.Text = string.Format("{0} uds.", p.StockActual);
+            lblDetStockValor.ForeColor = p.SinStock()
+                ? UITheme.DangerColor
+                : (p.TieneBajoStock() ? UITheme.WarningColor : UITheme.TextPrimary);
+            lblDetStockMin.Text = string.Format("Mínimo: {0}", p.StockMinimo);
+            pnlStockBar.Invalidate();
 
-            lblDetInfoRow.Text = string.Format(
-                "Código: {0}   •   Categoría: {1}   •   P. Compra: {2}   •   P. Venta: {3}" +
-                "   •   Margen: {4}   •   Stock: {5} (mín.: {6}){7}{8}   •   Estado: {9}",
-                codigo, cat, precioC, precioV, margen, stock, stockMin, loteInfo, caducidadInfo, estado);
+            if (p.FechaVencimiento.HasValue)
+            {
+                lblDetCaducidad.Text = string.Format("Vence: {0:dd/MM/yyyy} • {1}", p.FechaVencimiento.Value, p.EstadoVencimientoTexto);
+                lblDetCaducidad.ForeColor = p.EstaVencido()
+                    ? UITheme.DangerColor
+                    : (p.ProximoAVencer() ? UITheme.WarningColor : UITheme.SuccessColor);
+            }
+            else
+            {
+                lblDetCaducidad.Text = "Caducidad: Sin control";
+                lblDetCaducidad.ForeColor = UITheme.TextMuted;
+            }
+
+            lblDetLote.Text = !string.IsNullOrWhiteSpace(p.Lote) ? "Lote: " + p.Lote : "Lote: —";
         }
     }
 }

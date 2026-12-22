@@ -147,9 +147,9 @@ namespace SistemaPOS.Forms
                 Text = "🏛️ TIMBRE SII",
                 Location = new Point(360, 15),
                 Size = new Size(130, 40),
-                ButtonColor = Color.FromArgb(107, 70, 193), // Morado institucional
-                HoverColor = UITheme.LightenColor(Color.FromArgb(107, 70, 193), 20),
-                PressColor = UITheme.DarkenColor(Color.FromArgb(107, 70, 193), 15),
+                ButtonColor = ThemeEngine.C(107, 70, 193), // Morado institucional
+                HoverColor = UITheme.LightenColor(ThemeEngine.C(107, 70, 193), 20),
+                PressColor = UITheme.DarkenColor(ThemeEngine.C(107, 70, 193), 15),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Radius = 8,
                 Visible = !Data.DatabaseHelper.EsModoControlInterno()

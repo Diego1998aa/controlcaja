@@ -75,6 +75,8 @@
     <Compile Include="Program.cs" />
     <Compile Include="Data\DatabaseHelper.cs" />
     <Compile Include="Helpers\UITheme.cs" />
+    <Compile Include="Helpers\ThemeEngine.cs" />
+    <Compile Include="Helpers\ChartControls.cs" />
     <Compile Include="Helpers\StockAlertHelper.cs" />
     <Compile Include="Models\Models.cs" />
     <Compile Include="Models\Permisos.cs" />
@@ -85,6 +87,7 @@
     <Compile Include="Services\ProductoService.cs" />
     <Compile Include="Services\MermaService.cs" />
     <Compile Include="Services\KpiService.cs" />
+    <Compile Include="Services\AnaliticaService.cs" />
     <Compile Include="Services\VentaService.cs" />
     <Compile Include="Services\CajaService.cs" />
     <Compile Include="Services\TicketPrinterService.cs" />

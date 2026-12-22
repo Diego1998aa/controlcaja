@@ -94,7 +94,7 @@ namespace SistemaPOS.Forms
                 Text = "📄 Descargar Plantilla de Ejemplo",
                 Location = new Point(275, 6),
                 Size = new Size(220, 38),
-                BackColor = Color.FromArgb(51, 65, 85),
+                BackColor = ThemeEngine.C(51, 65, 85),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),

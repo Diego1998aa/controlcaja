@@ -88,7 +88,7 @@ namespace SistemaPOS.Forms
             Panel logoutPanel = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 62,
+                Height = 118,
                 BackColor = Color.Transparent,
                 Padding = new Padding(10, 8, 10, 10)
             };
@@ -96,6 +96,10 @@ namespace SistemaPOS.Forms
             btnLogout.Margin = new Padding(0);
             btnLogout.Dock = DockStyle.Top;
             logoutPanel.Controls.Add(btnLogout);
+            SidebarItem btnTema = new SidebarItem(ThemeEngine.IconoTemaOpuesto, ThemeEngine.NombreTemaOpuesto, () => ThemeEngine.AlternarTema(this));
+            btnTema.Margin = new Padding(0);
+            btnTema.Dock = DockStyle.Top;
+            logoutPanel.Controls.Add(btnTema);
             sidebar.Controls.Add(logoutPanel);
 
             // Items del menú de navegación
@@ -180,7 +184,7 @@ namespace SistemaPOS.Forms
             Panel card1 = UITheme.CrearTarjetaKPI("Estado de Caja", "🔒", UITheme.PrimaryColor, ref lblEstadoCaja, 260);
             Panel card2 = UITheme.CrearTarjetaKPI("Efectivo en Caja", "💵", UITheme.SuccessColor, ref lblEfectivoCaja, 260);
             Panel card3 = UITheme.CrearTarjetaKPI("Total Vendido Turno", "🛍️", UITheme.AccentColor, ref lblVendidoTurno, 260);
-            Panel card4 = UITheme.CrearTarjetaKPI("Pedidos en Espera", "⏳", Color.FromArgb(245, 158, 11), ref lblPedidosCola, 260);
+            Panel card4 = UITheme.CrearTarjetaKPI("Pedidos en Espera", "⏳", ThemeEngine.C(245, 158, 11), ref lblPedidosCola, 260);
 
             pnlKPIs.Controls.Add(card1);
             pnlKPIs.Controls.Add(card2);
@@ -226,9 +230,9 @@ namespace SistemaPOS.Forms
                 Location = new Point(12, 6),
                 Size = new Size(230, 40),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ButtonColor = Color.FromArgb(79, 70, 229),
-                HoverColor = Color.FromArgb(99, 102, 241),
-                PressColor = Color.FromArgb(67, 56, 202),
+                ButtonColor = ThemeEngine.C(79, 70, 229),
+                HoverColor = ThemeEngine.C(99, 102, 241),
+                PressColor = ThemeEngine.C(67, 56, 202),
                 Radius = 7,
                 Cursor = Cursors.Hand
             };
@@ -254,9 +258,9 @@ namespace SistemaPOS.Forms
                 Location = new Point(487, 6),
                 Size = new Size(155, 40),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ButtonColor = Color.FromArgb(14, 165, 233),
-                HoverColor = Color.FromArgb(56, 189, 248),
-                PressColor = Color.FromArgb(2, 132, 199),
+                ButtonColor = ThemeEngine.C(14, 165, 233),
+                HoverColor = ThemeEngine.C(56, 189, 248),
+                PressColor = ThemeEngine.C(2, 132, 199),
                 Radius = 7,
                 Cursor = Cursors.Hand
             };
@@ -268,9 +272,9 @@ namespace SistemaPOS.Forms
                 Location = new Point(652, 6),
                 Size = new Size(155, 40),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ButtonColor = Color.FromArgb(16, 185, 129),
-                HoverColor = Color.FromArgb(52, 211, 153),
-                PressColor = Color.FromArgb(5, 150, 105),
+                ButtonColor = ThemeEngine.C(16, 185, 129),
+                HoverColor = ThemeEngine.C(52, 211, 153),
+                PressColor = ThemeEngine.C(5, 150, 105),
                 Radius = 7,
                 Cursor = Cursors.Hand
             };
@@ -556,7 +560,7 @@ namespace SistemaPOS.Forms
                 if (lblAlertaTitulo != null)
                 {
                     lblAlertaTitulo.Text = string.Format("🔔 ¡NUEVO PEDIDO RECIBIDO EN COLA! ({0} pendientes)", pendientes.Count);
-                    lblAlertaTitulo.ForeColor = Color.FromArgb(56, 189, 248);
+                    lblAlertaTitulo.ForeColor = ThemeEngine.C(56, 189, 248);
                 }
             }
             _ultimoConteoPendientes = pendientes.Count;
@@ -584,7 +588,7 @@ namespace SistemaPOS.Forms
                 );
 
                 if (p.Estado == "EN_COBRO")
-                    dgvCola.Rows[idx].DefaultCellStyle.ForeColor = Color.FromArgb(56, 189, 248);
+                    dgvCola.Rows[idx].DefaultCellStyle.ForeColor = ThemeEngine.C(56, 189, 248);
                 else if (espera.TotalMinutes > 10)
                     dgvCola.Rows[idx].DefaultCellStyle.ForeColor = UITheme.DangerColor;
                 else if (espera.TotalMinutes > 5)
@@ -672,7 +676,7 @@ namespace SistemaPOS.Forms
             {
                 lblAlertaTitulo.Text = string.Format("🟠 ALERTAS: {0} POR VENCER ({1}d)  •  {2} PREV. ({3}d)  •  {4} STOCK BAJO",
                     totalUrgentes, diasUrgente, totalPreventivos, diasPreventivo, productosBajoStock.Count);
-                lblAlertaTitulo.ForeColor = Color.FromArgb(249, 115, 22);
+                lblAlertaTitulo.ForeColor = ThemeEngine.C(249, 115, 22);
             }
             else if (totalPreventivos > 0)
             {
@@ -694,7 +698,7 @@ namespace SistemaPOS.Forms
                     string.Format("{0} Lote(s) Caducado(s)", totalVencidos),
                     "Haga clic para retirar como merma →",
                     UITheme.DangerColor,
-                    Color.FromArgb(52, 24, 28),
+                    ThemeEngine.C(52, 24, 28),
                     () => AbrirForm(new InventarioForm("🔴 Solo Vencidos"))
                 );
                 pnlAlertas.Controls.Add(cardVencidos);
@@ -707,8 +711,8 @@ namespace SistemaPOS.Forms
                     string.Format("🟠 CRÍTICO {0}D", diasUrgente),
                     string.Format("{0} Producto(s) en {1} días", totalUrgentes, diasUrgente),
                     "Haga clic para revisar →",
-                    Color.FromArgb(249, 115, 22),
-                    Color.FromArgb(62, 34, 18),
+                    ThemeEngine.C(249, 115, 22),
+                    ThemeEngine.C(62, 34, 18),
                     () => AbrirForm(new InventarioForm(string.Format("🟠 Críticos ({0}d)", diasUrgente)))
                 );
                 pnlAlertas.Controls.Add(cardUrgentes);
@@ -721,8 +725,8 @@ namespace SistemaPOS.Forms
                     string.Format("⚠️ PREV. {0}D", diasPreventivo),
                     string.Format("{0} Producto(s) en {1} días", totalPreventivos, diasPreventivo),
                     "Haga clic para liquidar →",
-                    Color.FromArgb(245, 158, 11),
-                    Color.FromArgb(55, 42, 20),
+                    ThemeEngine.C(245, 158, 11),
+                    ThemeEngine.C(55, 42, 20),
                     () => AbrirForm(new InventarioForm(string.Format("⚠️ Próximos a vencer ({0}d)", diasPreventivo)))
                 );
                 pnlAlertas.Controls.Add(cardPorVencer);
@@ -738,7 +742,7 @@ namespace SistemaPOS.Forms
                 Panel card = new Panel
                 {
                     Size = new Size(190, 72),
-                    BackColor = Color.FromArgb(40, 50, 65),
+                    BackColor = ThemeEngine.C(40, 50, 65),
                     Margin = new Padding(4),
                     Padding = new Padding(6),
                     Cursor = Cursors.Hand
@@ -1085,7 +1089,7 @@ namespace SistemaPOS.Forms
                         string detalle = string.Format("🔔 ¡NUEVO PEDIDO #{0} RECIBIDO DESDE TABLET! Vendedor: {1} | Total: {2:C}{3}",
                             idPedido, vendedor, total, string.IsNullOrEmpty(nota) ? "" : " | " + nota);
                         lblAlertaTitulo.Text = detalle;
-                        lblAlertaTitulo.ForeColor = Color.FromArgb(56, 189, 248);
+                        lblAlertaTitulo.ForeColor = ThemeEngine.C(56, 189, 248);
                     }
                 }));
             }

@@ -127,7 +127,7 @@ namespace SistemaPOS.Forms
                 Cursor = Cursors.Hand,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             };
-            UITheme.StyleButton(btnMovs, Color.FromArgb(79, 70, 229));
+            UITheme.StyleButton(btnMovs, ThemeEngine.C(79, 70, 229));
             btnMovs.Click += (s, e) => VerMovimientosSeleccionados();
 
             pnlFiltros.Controls.Add(lblDesde);
@@ -184,7 +184,7 @@ namespace SistemaPOS.Forms
                 string estado = r.Cells["Estado"] != null && r.Cells["Estado"].Value != null ? r.Cells["Estado"].Value.ToString() : "";
                 if (estado == "ABIERTO")
                 {
-                    r.DefaultCellStyle.BackColor = Color.FromArgb(20, 83, 45); // Verde oscuro
+                    r.DefaultCellStyle.BackColor = ThemeEngine.C(20, 83, 45); // Verde oscuro
                     r.DefaultCellStyle.ForeColor = Color.White;
                 }
             }

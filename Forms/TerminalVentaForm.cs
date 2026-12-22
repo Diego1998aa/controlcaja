@@ -82,7 +82,7 @@ namespace SistemaPOS.Forms
                 Font = new Font("Segoe UI", 16, FontStyle.Bold),
                 Location = new Point(0, 4),
                 Width = 420,
-                BackColor = Color.FromArgb(55, 65, 81),
+                BackColor = ThemeEngine.C(55, 65, 81),
                 ForeColor = UITheme.TextPrimary,
                 BorderStyle = BorderStyle.FixedSingle
             };
@@ -129,7 +129,7 @@ namespace SistemaPOS.Forms
                 Size = new Size(135, 38),
                 Cursor = Cursors.Hand
             };
-            UITheme.StyleButton(btnDiagnostico, Color.FromArgb(107, 70, 193));
+            UITheme.StyleButton(btnDiagnostico, ThemeEngine.C(107, 70, 193));
             btnDiagnostico.Click += (s, e) =>
             {
                 using (var testForm = new ScannerTestForm())
@@ -147,7 +147,7 @@ namespace SistemaPOS.Forms
                 Size = new Size(125, 38),
                 Cursor = Cursors.Hand
             };
-            UITheme.StyleButton(btnAtajos, Color.FromArgb(55, 65, 81));
+            UITheme.StyleButton(btnAtajos, ThemeEngine.C(55, 65, 81));
             btnAtajos.Click += (s, e) => MostrarAyudaAtajos();
 
             panelTop.Resize += (s, e) =>
@@ -302,9 +302,9 @@ namespace SistemaPOS.Forms
             {
                 Text = "🔓 GAVETA\n(Ctrl+G)",
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ButtonColor = Color.FromArgb(16, 185, 129),
-                HoverColor = Color.FromArgb(52, 211, 153),
-                PressColor = Color.FromArgb(5, 150, 105),
+                ButtonColor = ThemeEngine.C(16, 185, 129),
+                HoverColor = ThemeEngine.C(52, 211, 153),
+                PressColor = ThemeEngine.C(5, 150, 105),
                 Size = new Size(115, 65),
                 Radius = 8,
                 Cursor = Cursors.Hand
@@ -371,7 +371,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Bottom,
                 Height = 26,
-                BackColor = Color.FromArgb(20, 26, 38),
+                BackColor = ThemeEngine.C(20, 26, 38),
                 Padding = new Padding(12, 4, 12, 4)
             };
 
@@ -722,7 +722,7 @@ namespace SistemaPOS.Forms
                 {
                     Dock = DockStyle.Fill,
                     Font = new Font("Segoe UI", 12),
-                    BackColor = Color.FromArgb(55, 65, 81),
+                    BackColor = ThemeEngine.C(55, 65, 81),
                     ForeColor = Color.White
                 };
                 top.Controls.Add(txtFiltro);
@@ -1030,8 +1030,8 @@ namespace SistemaPOS.Forms
                 {
                     using (LinearGradientBrush brush = new LinearGradientBrush(
                         msgForm.ClientRectangle,
-                        Color.FromArgb(20, 83, 45),
-                        Color.FromArgb(22, 101, 52),
+                        ThemeEngine.C(20, 83, 45),
+                        ThemeEngine.C(22, 101, 52),
                         LinearGradientMode.Vertical))
                     {
                         e.Graphics.FillRectangle(brush, msgForm.ClientRectangle);
@@ -1071,7 +1071,7 @@ namespace SistemaPOS.Forms
                 {
                     Text = "Presione ENTER o ESC para continuar vendiendo",
                     Font = new Font("Segoe UI", 11),
-                    ForeColor = Color.FromArgb(200, 255, 200),
+                    ForeColor = ThemeEngine.C(200, 255, 200),
                     Dock = DockStyle.Bottom,
                     Height = 40,
                     TextAlign = ContentAlignment.MiddleCenter

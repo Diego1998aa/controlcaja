@@ -74,8 +74,8 @@ namespace SistemaPOS.Forms
             RoundedButton btnTodos = new RoundedButton
             {
                 Text = "VER TODO",
-                ButtonColor = Color.FromArgb(55, 65, 81),
-                HoverColor = Color.FromArgb(75, 85, 99),
+                ButtonColor = ThemeEngine.C(55, 65, 81),
+                HoverColor = ThemeEngine.C(75, 85, 99),
                 Location = new Point(710, 27),
                 Size = new Size(105, 36),
                 Radius = 6,

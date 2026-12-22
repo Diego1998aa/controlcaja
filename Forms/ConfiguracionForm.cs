@@ -109,11 +109,11 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Bottom,
                 Height = 65,
-                BackColor = Color.FromArgb(20, 24, 33)
+                BackColor = ThemeEngine.C(20, 24, 33)
             };
             pnlFooter.Paint += (s, e) =>
             {
-                using (var pen = new Pen(Color.FromArgb(45, 55, 72), 1))
+                using (var pen = new Pen(ThemeEngine.C(45, 55, 72), 1))
                 {
                     e.Graphics.DrawLine(pen, 0, 0, pnlFooter.Width, 0);
                 }
@@ -134,9 +134,9 @@ namespace SistemaPOS.Forms
             {
                 Text = "✕ CANCELAR",
                 Size = new Size(135, 42),
-                ButtonColor = Color.FromArgb(64, 75, 92),
-                HoverColor = Color.FromArgb(78, 92, 112),
-                PressColor = Color.FromArgb(50, 60, 75),
+                ButtonColor = ThemeEngine.C(64, 75, 92),
+                HoverColor = ThemeEngine.C(78, 92, 112),
+                PressColor = ThemeEngine.C(50, 60, 75),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Radius = 8,
                 DialogResult = DialogResult.Cancel,
@@ -170,12 +170,12 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Left,
                 Width = 240,
-                BackColor = Color.FromArgb(20, 24, 33),
+                BackColor = ThemeEngine.C(20, 24, 33),
                 AutoScroll = true
             };
             pnlSidebar.Paint += (s, e) =>
             {
-                using (var pen = new Pen(Color.FromArgb(45, 55, 72), 1))
+                using (var pen = new Pen(ThemeEngine.C(45, 55, 72), 1))
                 {
                     e.Graphics.DrawLine(pen, pnlSidebar.Width - 1, 0, pnlSidebar.Width - 1, pnlSidebar.Height);
                 }
@@ -300,7 +300,7 @@ namespace SistemaPOS.Forms
             {
                 if (activeTabKey != key)
                 {
-                    itemPnl.BackColor = hover ? Color.FromArgb(32, 38, 52) : Color.Transparent;
+                    itemPnl.BackColor = hover ? ThemeEngine.C(32, 38, 52) : Color.Transparent;
                 }
             };
             itemPnl.MouseEnter += (s, e) => setHover(true);
@@ -324,7 +324,7 @@ namespace SistemaPOS.Forms
             {
                 bool isActive = (item.Key == key);
                 item.Indicator.BackColor = isActive ? UITheme.AccentColor : Color.Transparent;
-                item.ItemPanel.BackColor = isActive ? Color.FromArgb(35, 45, 62) : Color.Transparent;
+                item.ItemPanel.BackColor = isActive ? ThemeEngine.C(35, 45, 62) : Color.Transparent;
                 item.LblTitle.ForeColor = isActive ? UITheme.AccentColor : UITheme.TextPrimary;
                 item.LblIcon.ForeColor = isActive ? UITheme.AccentColor : UITheme.TextSecondary;
             }
@@ -401,7 +401,7 @@ namespace SistemaPOS.Forms
             {
                 Location = new Point(15, 400),
                 Size = new Size(pnl.ClientSize.Width - 30, 75),
-                BackColor = Color.FromArgb(30, 42, 60),
+                BackColor = ThemeEngine.C(30, 42, 60),
                 Radius = 10,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -421,7 +421,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "Estos datos se sincronizan con las boletas térmicas de 58mm y 80mm, arqueos de caja y los módulos de vendedores en tablet.",
                 Font = new Font("Segoe UI", 8.8f),
-                ForeColor = Color.FromArgb(200, 215, 235),
+                ForeColor = ThemeEngine.C(200, 215, 235),
                 Location = new Point(50, 16),
                 Size = new Size(infoCard.ClientSize.Width - 65, 42),
                 BackColor = Color.Transparent,
@@ -536,7 +536,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "⚡ Impresión rápida silenciosa (imprimir al instante sin abrir diálogo de Windows)",
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(52, 211, 153),
+                ForeColor = ThemeEngine.C(52, 211, 153),
                 Location = new Point(20, 145),
                 Size = new Size(cardImp.ClientSize.Width - 40, 24),
                 AutoSize = true,
@@ -581,7 +581,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "Abrir gaveta automáticamente al registrar ventas en Efectivo o Mixtas",
                 Font = new Font("Segoe UI", 9.2f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(96, 165, 250),
+                ForeColor = ThemeEngine.C(96, 165, 250),
                 Location = new Point(20, 38),
                 AutoSize = true
             };
@@ -615,8 +615,8 @@ namespace SistemaPOS.Forms
                 Text = "⚡ Probar Apertura Gaveta",
                 Location = new Point(270, 98),
                 Size = new Size(230, 34),
-                ButtonColor = Color.FromArgb(79, 70, 229),
-                HoverColor = Color.FromArgb(99, 102, 241),
+                ButtonColor = ThemeEngine.C(79, 70, 229),
+                HoverColor = ThemeEngine.C(99, 102, 241),
                 Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
                 Radius = 6
             };
@@ -663,7 +663,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "Habilitar conexión con Terminal POS Transbank Integrado",
                 Font = new Font("Segoe UI", 9.8f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(96, 165, 250),
+                ForeColor = ThemeEngine.C(96, 165, 250),
                 Location = new Point(20, 18),
                 AutoSize = true
             };
@@ -694,8 +694,8 @@ namespace SistemaPOS.Forms
                 Text = "🔄 Detectar Puertos",
                 Location = new Point(210, 76),
                 Size = new Size(150, 33),
-                ButtonColor = Color.FromArgb(55, 65, 81),
-                HoverColor = Color.FromArgb(75, 85, 99),
+                ButtonColor = ThemeEngine.C(55, 65, 81),
+                HoverColor = ThemeEngine.C(75, 85, 99),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 Radius = 6
             };
@@ -729,8 +729,8 @@ namespace SistemaPOS.Forms
                 Text = "⚡ Probar POS",
                 Location = new Point(525, 76),
                 Size = new Size(135, 33),
-                ButtonColor = Color.FromArgb(16, 185, 129),
-                HoverColor = Color.FromArgb(52, 211, 153),
+                ButtonColor = ThemeEngine.C(16, 185, 129),
+                HoverColor = ThemeEngine.C(52, 211, 153),
                 Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
                 Radius = 6,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
@@ -742,7 +742,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "Modo Simulación / Pruebas (permite probar cobros con tarjeta sin hardware enchufado)",
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(234, 179, 8),
+                ForeColor = ThemeEngine.C(234, 179, 8),
                 Location = new Point(20, 135),
                 AutoSize = true,
                 Checked = true
@@ -766,7 +766,7 @@ namespace SistemaPOS.Forms
             {
                 Location = new Point(15, 312),
                 Size = new Size(pnl.ClientSize.Width - 30, 160),
-                BackColor = Color.FromArgb(30, 42, 60),
+                BackColor = ThemeEngine.C(30, 42, 60),
                 Radius = 10,
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
@@ -788,7 +788,7 @@ namespace SistemaPOS.Forms
                        "3. Haga clic en 'Detectar Puertos', elija el puerto COM detectado y presione 'Probar POS'.\n" +
                        "4. Desmarque la casilla 'Modo Simulación' una vez que la prueba de comunicación responda exitosamente.",
                 Font = new Font("Segoe UI", 8.5f),
-                ForeColor = Color.FromArgb(200, 215, 235),
+                ForeColor = ThemeEngine.C(200, 215, 235),
                 Location = new Point(20, 42),
                 Size = new Size(cardConsejos.ClientSize.Width - 40, 100),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
@@ -847,7 +847,7 @@ namespace SistemaPOS.Forms
             {
                 Location = new Point(20, 115),
                 Size = new Size(cardEstado.ClientSize.Width - 40, 1),
-                BackColor = Color.FromArgb(60, 72, 90),
+                BackColor = ThemeEngine.C(60, 72, 90),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
             };
             cardEstado.Controls.Add(sep);
@@ -936,8 +936,8 @@ namespace SistemaPOS.Forms
                 Text = "Local",
                 Location = new Point(cardAcciones.ClientSize.Width - 92, 60),
                 Size = new Size(72, 30),
-                ButtonColor = Color.FromArgb(75, 85, 99),
-                HoverColor = Color.FromArgb(107, 114, 128),
+                ButtonColor = ThemeEngine.C(75, 85, 99),
+                HoverColor = ThemeEngine.C(107, 114, 128),
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 Radius = 6,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
@@ -954,8 +954,8 @@ namespace SistemaPOS.Forms
                 Text = "💾 Crear Respaldo Ahora (Manual)",
                 Location = new Point(20, 105),
                 Size = new Size(270, 44),
-                ButtonColor = Color.FromArgb(79, 70, 229),
-                HoverColor = Color.FromArgb(99, 102, 241),
+                ButtonColor = ThemeEngine.C(79, 70, 229),
+                HoverColor = ThemeEngine.C(99, 102, 241),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Radius = 8
             };
@@ -967,8 +967,8 @@ namespace SistemaPOS.Forms
                 Text = "📂 Abrir Carpeta de Respaldos",
                 Location = new Point(310, 105),
                 Size = new Size(240, 44),
-                ButtonColor = Color.FromArgb(55, 65, 81),
-                HoverColor = Color.FromArgb(75, 85, 99),
+                ButtonColor = ThemeEngine.C(55, 65, 81),
+                HoverColor = ThemeEngine.C(75, 85, 99),
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 Radius = 8
             };
@@ -1205,7 +1205,7 @@ namespace SistemaPOS.Forms
                 Location = new Point(0, 5),
                 Size = new Size(34, 34),
                 TextAlign = ContentAlignment.MiddleCenter,
-                BackColor = Color.FromArgb(30, 45, 65)
+                BackColor = ThemeEngine.C(30, 45, 65)
             };
             headerPnl.Controls.Add(lblIco);
 
@@ -1379,7 +1379,7 @@ namespace SistemaPOS.Forms
                 var ult = respaldos[0];
                 lblUltimoBackup.Text = string.Format("Último respaldo registrado:\n{0:dd/MM/yyyy HH:mm} ({1}) — {2}", 
                     ult.FechaCreacion, ult.TamanoFormateado, ult.NombreArchivo);
-                lblUltimoBackup.ForeColor = Color.FromArgb(52, 211, 153);
+                lblUltimoBackup.ForeColor = ThemeEngine.C(52, 211, 153);
             }
             else
             {

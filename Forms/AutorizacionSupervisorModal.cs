@@ -143,8 +143,8 @@ namespace SistemaPOS.Forms
             btnCancelar = new RoundedButton
             {
                 Text = "✕ Cancelar",
-                ButtonColor = Color.FromArgb(75, 85, 99),
-                HoverColor = Color.FromArgb(107, 114, 128),
+                ButtonColor = ThemeEngine.C(75, 85, 99),
+                HoverColor = ThemeEngine.C(107, 114, 128),
                 Size = new Size(110, 38),
                 Radius = 6,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),

@@ -151,7 +151,7 @@ namespace SistemaPOS.Services
             catch { return false; }
         }
 
-        public static bool ActualizarUsuario(int id, string nombre, string rol, bool activo)
+        public static bool ActualizarUsuario(int id, string nombre, string rol, bool activo, string nombreUsuario = null)
         {
             // VALIDACIÓN DE PERMISOS
             if (!SesionActual.TienePermiso(Permiso.EditarUsuarios))
@@ -173,13 +173,50 @@ namespace SistemaPOS.Services
                 throw new ArgumentException(string.Format("Rol inválido: {0}", rol));
             }
 
-            string sql = "UPDATE Usuarios SET NombreCompleto = @nombre, Rol = @rol, Activo = @activo WHERE IdUsuario = @id";
-            DatabaseHelper.ExecuteNonQuery(sql, new[] {
-                new SQLiteParameter("@nombre", nombre),
-                new SQLiteParameter("@rol", rol),
-                new SQLiteParameter("@activo", activo ? 1 : 0),
-                new SQLiteParameter("@id", id)
-            });
+            string nuevoUser = !string.IsNullOrWhiteSpace(nombreUsuario) ? nombreUsuario.Trim() : null;
+            if (nuevoUser != null && usuarioAEditar != null &&
+                !string.Equals(nuevoUser, usuarioAEditar.NombreUsuario, StringComparison.OrdinalIgnoreCase))
+            {
+                int existe = Convert.ToInt32(DatabaseHelper.ExecuteScalar(
+                    "SELECT COUNT(*) FROM Usuarios WHERE LOWER(NombreUsuario) = LOWER(@user) AND IdUsuario != @id",
+                    new[] {
+                        new SQLiteParameter("@user", nuevoUser),
+                        new SQLiteParameter("@id", id)
+                    }));
+                if (existe > 0)
+                {
+                    throw new InvalidOperationException(string.Format("El nombre de usuario '{0}' ya está en uso.", nuevoUser));
+                }
+            }
+
+            if (nuevoUser != null)
+            {
+                string sql = "UPDATE Usuarios SET NombreUsuario = @user, NombreCompleto = @nombre, Rol = @rol, Activo = @activo WHERE IdUsuario = @id";
+                DatabaseHelper.ExecuteNonQuery(sql, new[] {
+                    new SQLiteParameter("@user", nuevoUser),
+                    new SQLiteParameter("@nombre", nombre),
+                    new SQLiteParameter("@rol", rol),
+                    new SQLiteParameter("@activo", activo ? 1 : 0),
+                    new SQLiteParameter("@id", id)
+                });
+            }
+            else
+            {
+                string sql = "UPDATE Usuarios SET NombreCompleto = @nombre, Rol = @rol, Activo = @activo WHERE IdUsuario = @id";
+                DatabaseHelper.ExecuteNonQuery(sql, new[] {
+                    new SQLiteParameter("@nombre", nombre),
+                    new SQLiteParameter("@rol", rol),
+                    new SQLiteParameter("@activo", activo ? 1 : 0),
+                    new SQLiteParameter("@id", id)
+                });
+            }
+
+            if (SesionActual.UsuarioActivo != null && SesionActual.UsuarioActivo.IdUsuario == id)
+            {
+                if (nuevoUser != null) SesionActual.UsuarioActivo.NombreUsuario = nuevoUser;
+                if (!string.IsNullOrEmpty(nombre)) SesionActual.UsuarioActivo.NombreCompleto = nombre;
+            }
+
             return true;
         }
 
@@ -216,7 +253,21 @@ namespace SistemaPOS.Services
 
         public static bool EliminarUsuario(int id)
         {
-            return ActualizarUsuario(id, "", "", false); // Soft delete
+            if (!SesionActual.TienePermiso(Permiso.EditarUsuarios))
+            {
+                throw new UnauthorizedAccessException("No tiene permisos para desactivar usuarios");
+            }
+
+            var usuarios = ObtenerTodosLosUsuarios();
+            var usuarioAEditar = usuarios.Find(u => u.IdUsuario == id);
+            if (usuarioAEditar != null && usuarioAEditar.Rol == RolesPermisos.Supervisor && !SesionActual.EsSupervisor())
+            {
+                throw new UnauthorizedAccessException("No puede desactivar un supervisor");
+            }
+
+            DatabaseHelper.ExecuteNonQuery("UPDATE Usuarios SET Activo = 0 WHERE IdUsuario = @id",
+                new[] { new SQLiteParameter("@id", id) });
+            return true;
         }
 
         private static string HashPasswordSha256(string password)

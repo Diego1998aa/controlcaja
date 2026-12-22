@@ -67,7 +67,7 @@ namespace SistemaPOS.Forms
             Panel logoutPanel = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 62,
+                Height = 118,
                 BackColor = Color.Transparent,
                 Padding = new Padding(10, 8, 10, 10)
             };
@@ -75,6 +75,10 @@ namespace SistemaPOS.Forms
             btnLogout.Margin = new Padding(0);
             btnLogout.Dock = DockStyle.Top;
             logoutPanel.Controls.Add(btnLogout);
+            SidebarItem btnTema = new SidebarItem(ThemeEngine.IconoTemaOpuesto, ThemeEngine.NombreTemaOpuesto, () => ThemeEngine.AlternarTema(this));
+            btnTema.Margin = new Padding(0);
+            btnTema.Dock = DockStyle.Top;
+            logoutPanel.Controls.Add(btnTema);
             sidebar.Controls.Add(logoutPanel);
 
             // Items del menú
@@ -308,7 +312,7 @@ namespace SistemaPOS.Forms
                 Panel card = new Panel
                 {
                     Size = new Size(200, 80),
-                    BackColor = Color.FromArgb(40, 50, 65),
+                    BackColor = ThemeEngine.C(40, 50, 65),
                     Margin = new Padding(5),
                     Padding = new Padding(8)
                 };

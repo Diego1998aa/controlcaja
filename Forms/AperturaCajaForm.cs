@@ -97,7 +97,7 @@ namespace SistemaPOS.Forms
                 Height = 44,
                 Font = new Font("Segoe UI", 20, FontStyle.Bold),
                 TextAlign = HorizontalAlignment.Right,
-                BackColor = Color.FromArgb(55, 65, 81),
+                BackColor = ThemeEngine.C(55, 65, 81),
                 ForeColor = UITheme.SuccessColor,
                 Text = "50000"
             };
@@ -175,7 +175,7 @@ namespace SistemaPOS.Forms
                 Dock = DockStyle.Top,
                 Height = 30,
                 Font = new Font("Segoe UI", 10),
-                BackColor = Color.FromArgb(55, 65, 81),
+                BackColor = ThemeEngine.C(55, 65, 81),
                 ForeColor = UITheme.TextPrimary
             };
             pnlContenido.Controls.Add(txtObservaciones);

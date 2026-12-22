@@ -39,24 +39,24 @@ namespace SistemaPOS.Forms
         private const int HeroWidth = 380;
 
         // Paleta Futurista Dark Glass & Neon Cyan/Blue
-        private static readonly Color BgDeep = Color.FromArgb(7, 11, 22);
-        private static readonly Color HeroBgStart = Color.FromArgb(10, 17, 34);
-        private static readonly Color HeroBgEnd = Color.FromArgb(6, 10, 20);
-        private static readonly Color CardBgStart = Color.FromArgb(15, 22, 41);
-        private static readonly Color CardBgEnd = Color.FromArgb(10, 15, 28);
+        private static readonly Color BgDeep = ThemeEngine.C(7, 11, 22);
+        private static readonly Color HeroBgStart = ThemeEngine.C(10, 17, 34);
+        private static readonly Color HeroBgEnd = ThemeEngine.C(6, 10, 20);
+        private static readonly Color CardBgStart = ThemeEngine.C(15, 22, 41);
+        private static readonly Color CardBgEnd = ThemeEngine.C(10, 15, 28);
 
-        private static readonly Color NeonCyan = Color.FromArgb(6, 182, 212);
-        private static readonly Color NeonCyanBright = Color.FromArgb(34, 211, 238);
-        private static readonly Color ElectricBlue = Color.FromArgb(37, 99, 235);
-        private static readonly Color ElectricBlueLight = Color.FromArgb(59, 130, 246);
-        private static readonly Color NeonViolet = Color.FromArgb(139, 92, 246);
-        private static readonly Color EmeraldGlow = Color.FromArgb(16, 185, 129);
+        private static readonly Color NeonCyan = ThemeEngine.C(6, 182, 212);
+        private static readonly Color NeonCyanBright = ThemeEngine.C(34, 211, 238);
+        private static readonly Color ElectricBlue = ThemeEngine.C(37, 99, 235);
+        private static readonly Color ElectricBlueLight = ThemeEngine.C(59, 130, 246);
+        private static readonly Color NeonViolet = ThemeEngine.C(139, 92, 246);
+        private static readonly Color EmeraldGlow = ThemeEngine.C(16, 185, 129);
 
-        private static readonly Color InputBg = Color.FromArgb(20, 30, 52);
-        private static readonly Color InputFocusBg = Color.FromArgb(24, 37, 64);
-        private static readonly Color InputBorder = Color.FromArgb(38, 53, 84);
+        private static readonly Color InputBg = ThemeEngine.C(20, 30, 52);
+        private static readonly Color InputFocusBg = ThemeEngine.C(24, 37, 64);
+        private static readonly Color InputBorder = ThemeEngine.C(38, 53, 84);
         private static readonly Color InputFocusBorder = NeonCyanBright;
-        private static readonly Color TextLabelColor = Color.FromArgb(148, 163, 184);
+        private static readonly Color TextLabelColor = ThemeEngine.C(148, 163, 184);
 
         public LoginForm()
         {
@@ -142,7 +142,7 @@ namespace SistemaPOS.Forms
                 e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 Rectangle r = new Rectangle(0, 0, badgeOnline.Width - 1, badgeOnline.Height - 1);
                 using (GraphicsPath p = UITheme.CreateRoundedPath(r, 11))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(16, 40, 56)))
+                using (SolidBrush bg = new SolidBrush(ThemeEngine.C(16, 40, 56)))
                 using (Pen border = new Pen(Color.FromArgb(80, NeonCyan), 1f))
                 {
                     e.Graphics.FillPath(bg, p);
@@ -156,12 +156,12 @@ namespace SistemaPOS.Forms
                 {
                     e.Graphics.FillEllipse(glow, 7, 5, 12, 12);
                 }
-                using (SolidBrush dot = new SolidBrush(Color.FromArgb(52, 211, 153)))
+                using (SolidBrush dot = new SolidBrush(ThemeEngine.C(52, 211, 153)))
                 {
                     e.Graphics.FillEllipse(dot, 10, 8, 6, 6);
                 }
                 using (Font f = new Font("Segoe UI", 7.2f, FontStyle.Bold))
-                using (SolidBrush txt = new SolidBrush(Color.FromArgb(165, 243, 252)))
+                using (SolidBrush txt = new SolidBrush(ThemeEngine.C(165, 243, 252)))
                 {
                     e.Graphics.DrawString("TERMINAL ACTIVO", f, txt, 22, 4);
                 }
@@ -172,7 +172,7 @@ namespace SistemaPOS.Forms
             {
                 Text = DateTime.Now.ToString("HH:mm:ss"),
                 Font = new Font("Consolas", 9.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(148, 163, 184),
+                ForeColor = ThemeEngine.C(148, 163, 184),
                 Location = new Point(hudTop.Width - 90, 3),
                 Size = new Size(90, 20),
                 TextAlign = ContentAlignment.MiddleRight,
@@ -197,8 +197,8 @@ namespace SistemaPOS.Forms
                 using (GraphicsPath p = UITheme.CreateRoundedPath(r, 14))
                 using (LinearGradientBrush bg = new LinearGradientBrush(
                     r,
-                    Color.FromArgb(220, 14, 26, 48),
-                    Color.FromArgb(220, 10, 18, 34),
+                    ThemeEngine.C(220, 14, 26, 48),
+                    ThemeEngine.C(220, 10, 18, 34),
                     LinearGradientMode.Vertical))
                 using (LinearGradientBrush brd = new LinearGradientBrush(
                     r,
@@ -266,14 +266,14 @@ namespace SistemaPOS.Forms
                 e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 Rectangle r = new Rectangle(0, 0, versionBadge.Width - 1, versionBadge.Height - 1);
                 using (GraphicsPath p = UITheme.CreateRoundedPath(r, 8))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(18, 30, 52)))
-                using (Pen pen = new Pen(Color.FromArgb(55, 78, 118), 1f))
+                using (SolidBrush bg = new SolidBrush(ThemeEngine.C(18, 30, 52)))
+                using (Pen pen = new Pen(ThemeEngine.C(55, 78, 118), 1f))
                 {
                     e.Graphics.FillPath(bg, p);
                     e.Graphics.DrawPath(pen, p);
                 }
                 using (Font f = new Font("Segoe UI", 7.5f, FontStyle.Bold))
-                using (SolidBrush txt = new SolidBrush(Color.FromArgb(165, 180, 210)))
+                using (SolidBrush txt = new SolidBrush(ThemeEngine.C(165, 180, 210)))
                 {
                     e.Graphics.DrawString("POS • DTE v2.0", f, txt, 11, 7);
                 }
@@ -323,7 +323,7 @@ namespace SistemaPOS.Forms
                 using (LinearGradientBrush b = new LinearGradientBrush(
                     sepBar.ClientRectangle,
                     NeonCyanBright,
-                    Color.FromArgb(20, 40, 70),
+                    ThemeEngine.C(20, 40, 70),
                     LinearGradientMode.Horizontal))
                 {
                     e.Graphics.FillRectangle(b, sepBar.ClientRectangle);
@@ -355,23 +355,23 @@ namespace SistemaPOS.Forms
 
                 Rectangle r = new Rectangle(0, 0, pnlRoles.Width - 1, pnlRoles.Height - 1);
                 using (GraphicsPath p = UITheme.CreateRoundedPath(r, 12))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(180, 15, 25, 45)))
-                using (Pen border = new Pen(Color.FromArgb(42, 66, 102), 1f))
+                using (SolidBrush bg = new SolidBrush(ThemeEngine.C(180, 15, 25, 45)))
+                using (Pen border = new Pen(ThemeEngine.C(42, 66, 102), 1f))
                 {
                     e.Graphics.FillPath(bg, p);
                     e.Graphics.DrawPath(border, p);
                 }
 
                 using (Font fTit = new Font("Segoe UI", 7.2f, FontStyle.Bold))
-                using (SolidBrush bTit = new SolidBrush(Color.FromArgb(120, 140, 175)))
+                using (SolidBrush bTit = new SolidBrush(ThemeEngine.C(120, 140, 175)))
                 {
                     e.Graphics.DrawString("ROLES CON ACCESO AL TERMINAL", fTit, bTit, 14, 10);
                 }
 
                 // Dibujar 3 chips limpios
                 DrawRoleChip(e.Graphics, "Supervisor", NeonCyanBright, 14, 33, 96);
-                DrawRoleChip(e.Graphics, "Cajera", Color.FromArgb(96, 165, 250), 118, 33, 82);
-                DrawRoleChip(e.Graphics, "Vendedor", Color.FromArgb(52, 211, 153), 208, 33, 96);
+                DrawRoleChip(e.Graphics, "Cajera", ThemeEngine.C(96, 165, 250), 118, 33, 82);
+                DrawRoleChip(e.Graphics, "Vendedor", ThemeEngine.C(52, 211, 153), 208, 33, 96);
             };
             pnlHero.Controls.Add(pnlRoles);
 
@@ -390,12 +390,12 @@ namespace SistemaPOS.Forms
                 {
                     e.Graphics.FillEllipse(glow, 0, 5, 12, 12);
                 }
-                using (SolidBrush dot = new SolidBrush(Color.FromArgb(52, 211, 153)))
+                using (SolidBrush dot = new SolidBrush(ThemeEngine.C(52, 211, 153)))
                 {
                     e.Graphics.FillEllipse(dot, 3, 8, 6, 6);
                 }
                 using (Font f = new Font("Segoe UI", 8f))
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(115, 140, 175)))
+                using (SolidBrush b = new SolidBrush(ThemeEngine.C(115, 140, 175)))
                 {
                     e.Graphics.DrawString("SQLite Conectada  •  ZyncPOS by Urbanzync SpA", f, b, 17, 4);
                 }
@@ -438,7 +438,7 @@ namespace SistemaPOS.Forms
                 TabStop = false
             };
             btnMin.FlatAppearance.BorderSize = 0;
-            btnMin.FlatAppearance.MouseOverBackColor = Color.FromArgb(30, 44, 70);
+            btnMin.FlatAppearance.MouseOverBackColor = ThemeEngine.C(30, 44, 70);
             btnMin.MouseEnter += (s, e) => btnMin.ForeColor = Color.White;
             btnMin.MouseLeave += (s, e) => btnMin.ForeColor = UITheme.TextMuted;
             btnMin.Click += (s, e) => this.WindowState = FormWindowState.Minimized;
@@ -480,7 +480,7 @@ namespace SistemaPOS.Forms
                 e.Graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 Rectangle r = new Rectangle(0, 0, securityPill.Width - 1, securityPill.Height - 1);
                 using (GraphicsPath p = UITheme.CreateRoundedPath(r, 11))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(16, 36, 56)))
+                using (SolidBrush bg = new SolidBrush(ThemeEngine.C(16, 36, 56)))
                 using (Pen pen = new Pen(Color.FromArgb(80, NeonCyan), 1f))
                 {
                     e.Graphics.FillPath(bg, p);
@@ -620,7 +620,7 @@ namespace SistemaPOS.Forms
                 TabStop = false
             };
             btnVerClave.FlatAppearance.BorderSize = 0;
-            btnVerClave.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 52, 82);
+            btnVerClave.FlatAppearance.MouseOverBackColor = ThemeEngine.C(35, 52, 82);
             btnVerClave.Paint += (s, e) =>
             {
                 Color c = txtContraseña.UseSystemPasswordChar ? UITheme.TextSecondary : NeonCyanBright;
@@ -657,7 +657,7 @@ namespace SistemaPOS.Forms
                 GradientEndColor = ElectricBlue,
                 HoverColor = NeonCyanBright,
                 HoverEndColor = ElectricBlueLight,
-                PressColor = Color.FromArgb(8, 145, 178),
+                PressColor = ThemeEngine.C(8, 145, 178),
                 Radius = 12
             };
             btnIniciarSesion.Click += BtnIniciarSesion_Click;
@@ -668,8 +668,8 @@ namespace SistemaPOS.Forms
             {
                 Location = new Point(formLeft, 398),
                 Size = new Size(formInputWidth, 64),
-                BackColor = Color.FromArgb(16, 25, 44),
-                BorderColor = Color.FromArgb(36, 56, 86),
+                BackColor = ThemeEngine.C(16, 25, 44),
+                BorderColor = ThemeEngine.C(36, 56, 86),
                 BorderWidth = 1,
                 Radius = 12,
                 Cursor = Cursors.Hand
@@ -686,7 +686,7 @@ namespace SistemaPOS.Forms
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 using (GraphicsPath p = UITheme.CreateRoundedPath(new Rectangle(0, 0, 29, 29), 8))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(40, 245, 158, 11)))
+                using (SolidBrush bg = new SolidBrush(ThemeEngine.C(40, 245, 158, 11)))
                 {
                     e.Graphics.FillPath(bg, p);
                 }
@@ -698,7 +698,7 @@ namespace SistemaPOS.Forms
             {
                 Text = "Acceso rápido:  admin  /  admin123\nHaz clic aquí para autocompletar las credenciales",
                 Font = new Font("Segoe UI", 8.5f),
-                ForeColor = Color.FromArgb(175, 195, 220),
+                ForeColor = ThemeEngine.C(175, 195, 220),
                 Location = new Point(54, 13),
                 Size = new Size(formInputWidth - 115, 38),
                 BackColor = Color.Transparent,
@@ -714,7 +714,7 @@ namespace SistemaPOS.Forms
                 Location = new Point(formInputWidth - 54, 22),
                 Size = new Size(40, 18),
                 TextAlign = ContentAlignment.MiddleCenter,
-                BackColor = Color.FromArgb(18, 42, 64),
+                BackColor = ThemeEngine.C(18, 42, 64),
                 Cursor = Cursors.Hand
             };
             pnlHint.Controls.Add(lblQuickTag);
@@ -730,13 +730,13 @@ namespace SistemaPOS.Forms
             EventHandler hoverEnter = (s, e) =>
             {
                 pnlHint.BorderColor = NeonCyan;
-                pnlHint.BackColor = Color.FromArgb(20, 32, 56);
+                pnlHint.BackColor = ThemeEngine.C(20, 32, 56);
                 pnlHint.Invalidate();
             };
             EventHandler hoverLeave = (s, e) =>
             {
-                pnlHint.BorderColor = Color.FromArgb(36, 56, 86);
-                pnlHint.BackColor = Color.FromArgb(16, 25, 44);
+                pnlHint.BorderColor = ThemeEngine.C(36, 56, 86);
+                pnlHint.BackColor = ThemeEngine.C(16, 25, 44);
                 pnlHint.Invalidate();
             };
 
@@ -839,7 +839,7 @@ namespace SistemaPOS.Forms
             DrawRadialGlow(g, new Rectangle(120, 300, 320, 300), Color.FromArgb(26, NeonViolet));
 
             // Micro-grilla tecnológica HUD
-            using (SolidBrush dotBrush = new SolidBrush(Color.FromArgb(16, 56, 189, 248)))
+            using (SolidBrush dotBrush = new SolidBrush(ThemeEngine.C(16, 56, 189, 248)))
             {
                 for (int x = 18; x < HeroWidth - 10; x += 26)
                 {
@@ -851,7 +851,7 @@ namespace SistemaPOS.Forms
             }
 
             // Línea divisoria derecha base
-            using (Pen divPen = new Pen(Color.FromArgb(32, 50, 82), 1f))
+            using (Pen divPen = new Pen(ThemeEngine.C(32, 50, 82), 1f))
             {
                 g.DrawLine(divPen, HeroWidth - 1, 0, HeroWidth - 1, pnlHero.Height);
             }
@@ -922,8 +922,8 @@ namespace SistemaPOS.Forms
 
                 Rectangle r = new Rectangle(0, 0, card.Width - 1, card.Height - 1);
                 using (GraphicsPath p = UITheme.CreateRoundedPath(r, 10))
-                using (SolidBrush bg = new SolidBrush(Color.FromArgb(150, 15, 26, 48)))
-                using (Pen border = new Pen(Color.FromArgb(32, 54, 88), 1f))
+                using (SolidBrush bg = new SolidBrush(ThemeEngine.C(150, 15, 26, 48)))
+                using (Pen border = new Pen(ThemeEngine.C(32, 54, 88), 1f))
                 {
                     g.FillPath(bg, p);
                     g.DrawPath(border, p);
@@ -947,13 +947,13 @@ namespace SistemaPOS.Forms
                     DrawChartIcon(g, NeonCyanBright, 18, 17);
 
                 using (Font fTit = new Font("Segoe UI", 9.2f, FontStyle.Bold))
-                using (SolidBrush bTit = new SolidBrush(Color.FromArgb(240, 246, 255)))
+                using (SolidBrush bTit = new SolidBrush(ThemeEngine.C(240, 246, 255)))
                 {
                     g.DrawString(title, fTit, bTit, 52, 8);
                 }
 
                 using (Font fSub = new Font("Segoe UI", 8f))
-                using (SolidBrush bSub = new SolidBrush(Color.FromArgb(140, 160, 190)))
+                using (SolidBrush bSub = new SolidBrush(ThemeEngine.C(140, 160, 190)))
                 {
                     g.DrawString(subtitle, fSub, bSub, 52, 26);
                 }
@@ -966,7 +966,7 @@ namespace SistemaPOS.Forms
         {
             Rectangle r = new Rectangle(x, y, width, 24);
             using (GraphicsPath p = UITheme.CreateRoundedPath(r, 12))
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(22, 36, 62)))
+            using (SolidBrush bg = new SolidBrush(ThemeEngine.C(22, 36, 62)))
             using (Pen border = new Pen(Color.FromArgb(70, dotColor), 1f))
             {
                 g.FillPath(bg, p);
@@ -977,7 +977,7 @@ namespace SistemaPOS.Forms
                 g.FillEllipse(dot, x + 9, y + 8, 7, 7);
             }
             using (Font f = new Font("Segoe UI", 8f, FontStyle.Bold))
-            using (SolidBrush b = new SolidBrush(Color.FromArgb(220, 232, 248)))
+            using (SolidBrush b = new SolidBrush(ThemeEngine.C(220, 232, 248)))
             {
                 g.DrawString(text, f, b, x + 20, y + 4);
             }
@@ -1232,8 +1232,8 @@ namespace SistemaPOS.Forms
             // Estado visual de verificación
             btnIniciarSesion.Enabled = false;
             btnIniciarSesion.Text = "VERIFICANDO CREDENCIALES...";
-            btnIniciarSesion.ButtonColor = Color.FromArgb(48, 62, 88);
-            btnIniciarSesion.GradientEndColor = Color.FromArgb(38, 50, 72);
+            btnIniciarSesion.ButtonColor = ThemeEngine.C(48, 62, 88);
+            btnIniciarSesion.GradientEndColor = ThemeEngine.C(38, 50, 72);
             btnIniciarSesion.Invalidate();
             btnIniciarSesion.Refresh();
 
@@ -1278,7 +1278,7 @@ namespace SistemaPOS.Forms
 
                 // Confirmación visual de éxito
                 btnIniciarSesion.ButtonColor = EmeraldGlow;
-                btnIniciarSesion.GradientEndColor = Color.FromArgb(5, 150, 105);
+                btnIniciarSesion.GradientEndColor = ThemeEngine.C(5, 150, 105);
                 string primerNombre = !string.IsNullOrWhiteSpace(usuario.NombreCompleto)
                     ? usuario.NombreCompleto.Split(' ')[0]
                     : usuario.NombreUsuario;
@@ -1349,7 +1349,7 @@ namespace SistemaPOS.Forms
 
                 btnIniciarSesion.Text = "✕  DATOS INCORRECTOS";
                 btnIniciarSesion.ButtonColor = UITheme.DangerColor;
-                btnIniciarSesion.GradientEndColor = Color.FromArgb(185, 28, 28);
+                btnIniciarSesion.GradientEndColor = ThemeEngine.C(185, 28, 28);
                 btnIniciarSesion.Invalidate();
 
                 SetInputBorder(wrapUsuario, UITheme.DangerColor);
@@ -1398,7 +1398,7 @@ namespace SistemaPOS.Forms
                 this.GradientEndColor = ElectricBlue;
                 this.HoverColor = NeonCyanBright;
                 this.HoverEndColor = ElectricBlueLight;
-                this.PressColor = Color.FromArgb(8, 145, 178);
+                this.PressColor = ThemeEngine.C(8, 145, 178);
             }
 
             protected override void OnMouseEnter(EventArgs e)

@@ -15,38 +15,44 @@ namespace SistemaPOS.Helpers
     public static class UITheme
     {
         // Fondos principales (Modern Midnight Slate)
-        public static readonly Color DarkBackground = Color.FromArgb(11, 17, 32);
-        public static readonly Color PanelBackground = Color.FromArgb(30, 41, 59);
-        public static readonly Color LightPanel = Color.FromArgb(51, 65, 85);
-        public static readonly Color InputBackground = Color.FromArgb(15, 23, 42);
-        public static readonly Color SurfaceColor = Color.FromArgb(17, 24, 39);
+        // Tema CLARO (Aurora): fondo gris-azulado suave, tarjetas blancas, acentos indigo/cian.
+        // Tema OSCURO: paleta original. El tema se elige en ThemeEngine (se guarda en configuracion).
+        public static readonly Color DarkBackground = ThemeEngine.Pick(Color.FromArgb(238, 242, 249), Color.FromArgb(11, 17, 32));
+        public static readonly Color PanelBackground = ThemeEngine.Pick(Color.FromArgb(255, 255, 255), Color.FromArgb(30, 41, 59));
+        public static readonly Color LightPanel = ThemeEngine.Pick(Color.FromArgb(226, 232, 240), Color.FromArgb(51, 65, 85));
+        public static readonly Color InputBackground = ThemeEngine.Pick(Color.FromArgb(248, 250, 252), Color.FromArgb(15, 23, 42));
+        public static readonly Color SurfaceColor = ThemeEngine.Pick(Color.FromArgb(255, 255, 255), Color.FromArgb(17, 24, 39));
 
         // Texto
-        public static readonly Color TextPrimary = Color.FromArgb(248, 250, 252);
-        public static readonly Color TextSecondary = Color.FromArgb(148, 163, 184);
-        public static readonly Color TextMuted = Color.FromArgb(100, 116, 139);
+        public static readonly Color TextPrimary = ThemeEngine.Pick(Color.FromArgb(15, 23, 42), Color.FromArgb(248, 250, 252));
+        public static readonly Color TextSecondary = ThemeEngine.Pick(Color.FromArgb(71, 85, 105), Color.FromArgb(148, 163, 184));
+        public static readonly Color TextMuted = ThemeEngine.Pick(Color.FromArgb(100, 116, 139), Color.FromArgb(100, 116, 139));
 
         // Colores de Accion
-        public static readonly Color PrimaryColor = Color.FromArgb(59, 130, 246);
-        public static readonly Color PrimaryDark = Color.FromArgb(37, 99, 235);
-        public static readonly Color PrimaryLight = Color.FromArgb(96, 165, 250);
-        public static readonly Color SecondaryColor = Color.FromArgb(51, 65, 85);
-        public static readonly Color AccentColor = Color.FromArgb(6, 182, 212);
-        public static readonly Color SuccessColor = Color.FromArgb(16, 185, 129);
-        public static readonly Color DangerColor = Color.FromArgb(239, 68, 68);
-        public static readonly Color WarningColor = Color.FromArgb(245, 158, 11);
-        public static readonly Color InfoColor = Color.FromArgb(56, 189, 248);
+        public static readonly Color PrimaryColor = ThemeEngine.Pick(Color.FromArgb(79, 70, 229), Color.FromArgb(59, 130, 246));
+        public static readonly Color PrimaryDark = ThemeEngine.Pick(Color.FromArgb(67, 56, 202), Color.FromArgb(37, 99, 235));
+        public static readonly Color PrimaryLight = ThemeEngine.Pick(Color.FromArgb(99, 102, 241), Color.FromArgb(96, 165, 250));
+        public static readonly Color SecondaryColor = ThemeEngine.Pick(Color.FromArgb(100, 116, 139), Color.FromArgb(51, 65, 85));
+        public static readonly Color AccentColor = ThemeEngine.Pick(Color.FromArgb(8, 145, 178), Color.FromArgb(6, 182, 212));
+        public static readonly Color SuccessColor = ThemeEngine.Pick(Color.FromArgb(5, 150, 105), Color.FromArgb(16, 185, 129));
+        public static readonly Color DangerColor = ThemeEngine.Pick(Color.FromArgb(220, 38, 38), Color.FromArgb(239, 68, 68));
+        public static readonly Color WarningColor = ThemeEngine.Pick(Color.FromArgb(217, 119, 6), Color.FromArgb(245, 158, 11));
+        public static readonly Color InfoColor = ThemeEngine.Pick(Color.FromArgb(2, 132, 199), Color.FromArgb(56, 189, 248));
         public static readonly Color ErrorColor = DangerColor;
 
         // Bordes
-        public static readonly Color BorderColor = Color.FromArgb(51, 65, 85);
-        public static readonly Color BorderLight = Color.FromArgb(71, 85, 105);
+        public static readonly Color BorderColor = ThemeEngine.Pick(Color.FromArgb(226, 232, 240), Color.FromArgb(51, 65, 85));
+        public static readonly Color BorderLight = ThemeEngine.Pick(Color.FromArgb(203, 213, 225), Color.FromArgb(71, 85, 105));
         public static readonly Color PanelBorder = BorderColor;
 
         // Sidebar
-        public static readonly Color SidebarBackground = Color.FromArgb(9, 14, 26);
-        public static readonly Color SidebarHover = Color.FromArgb(30, 41, 59);
-        public static readonly Color SidebarActive = Color.FromArgb(37, 99, 235);
+        public static readonly Color SidebarBackground = ThemeEngine.Pick(Color.FromArgb(255, 255, 255), Color.FromArgb(9, 14, 26));
+        public static readonly Color SidebarHover = ThemeEngine.Pick(Color.FromArgb(238, 242, 255), Color.FromArgb(30, 41, 59));
+        public static readonly Color SidebarActive = ThemeEngine.Pick(Color.FromArgb(79, 70, 229), Color.FromArgb(37, 99, 235));
+        public static readonly Color SidebarActiveBg = ThemeEngine.Pick(Color.FromArgb(224, 231, 255), Color.FromArgb(40, 48, 62));
+        public static readonly Color SidebarDangerHover = ThemeEngine.Pick(Color.FromArgb(254, 226, 226), Color.FromArgb(52, 28, 34));
+        public static readonly Color DisabledBg = ThemeEngine.Pick(Color.FromArgb(203, 213, 225), Color.FromArgb(55, 65, 81));
+        public static readonly Color FieldBackground = ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(55, 65, 81));
 
         // Fuentes
         public static readonly Font FontTitle = new Font("Segoe UI", 18, FontStyle.Bold);
@@ -96,6 +102,7 @@ namespace SistemaPOS.Helpers
             form.ForeColor = TextPrimary;
             form.Font = FontRegular;
             AplicarIcono(form);
+            ThemeEngine.Apply(form);
         }
 
         /// <summary>
@@ -281,7 +288,7 @@ namespace SistemaPOS.Helpers
 
             Color hoverColor = LightenColor(backColor, 20);
             Color pressColor = DarkenColor(backColor, 15);
-            Color disabledBg = Color.FromArgb(55, 65, 81);
+            Color disabledBg = DisabledBg;
 
             bool isHovering = false;
             bool isPressed = false;
@@ -312,7 +319,7 @@ namespace SistemaPOS.Helpers
 
         public static void StyleTextBox(TextBox txt)
         {
-            txt.BackColor = Color.FromArgb(55, 65, 81);
+            txt.BackColor = FieldBackground;
             txt.ForeColor = TextPrimary;
             txt.BorderStyle = BorderStyle.FixedSingle;
             txt.Font = FontRegular;
@@ -336,24 +343,24 @@ namespace SistemaPOS.Helpers
             dgv.BorderStyle = BorderStyle.None;
             dgv.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgv.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            dgv.GridColor = Color.FromArgb(38, 49, 68);
+            dgv.GridColor = ThemeEngine.Pick(Color.FromArgb(226, 232, 240), Color.FromArgb(38, 49, 68));
 
             dgv.EnableHeadersVisualStyles = false;
-            dgv.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(15, 23, 42);
+            dgv.ColumnHeadersDefaultCellStyle.BackColor = ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(15, 23, 42));
             dgv.ColumnHeadersDefaultCellStyle.ForeColor = TextSecondary;
             dgv.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(15, 23, 42);
+            dgv.ColumnHeadersDefaultCellStyle.SelectionBackColor = dgv.ColumnHeadersDefaultCellStyle.BackColor;
             dgv.ColumnHeadersDefaultCellStyle.Padding = new Padding(10, 6, 10, 6);
             dgv.ColumnHeadersHeight = 44;
 
-            dgv.DefaultCellStyle.BackColor = Color.FromArgb(22, 32, 50);
+            dgv.DefaultCellStyle.BackColor = ThemeEngine.Pick(Color.FromArgb(255, 255, 255), Color.FromArgb(22, 32, 50));
             dgv.DefaultCellStyle.ForeColor = TextPrimary;
             dgv.DefaultCellStyle.SelectionBackColor = PrimaryDark;
             dgv.DefaultCellStyle.SelectionForeColor = Color.White;
             dgv.DefaultCellStyle.Font = FontRegular;
             dgv.DefaultCellStyle.Padding = new Padding(10, 4, 10, 4);
 
-            dgv.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(27, 39, 61);
+            dgv.AlternatingRowsDefaultCellStyle.BackColor = ThemeEngine.Pick(Color.FromArgb(246, 248, 253), Color.FromArgb(27, 39, 61));
             dgv.AlternatingRowsDefaultCellStyle.SelectionBackColor = PrimaryDark;
             dgv.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.White;
 
@@ -520,8 +527,8 @@ namespace SistemaPOS.Helpers
                 {
                     Location = new Point(14, 15),
                     Size = new Size(64, 46),
-                    BackColor = Color.FromArgb(18, 28, 44),
-                    BorderColor = Color.FromArgb(46, 68, 98),
+                    BackColor = ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(18, 28, 44)),
+                    BorderColor = ThemeEngine.Pick(Color.FromArgb(203, 213, 225), Color.FromArgb(46, 68, 98)),
                     BorderWidth = 1,
                     Radius = 10,
                     Padding = new Padding(6, 5, 6, 5)
@@ -646,8 +653,14 @@ namespace SistemaPOS.Helpers
             Panel lineaAccent = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 2,
+                Height = 3,
                 BackColor = PrimaryColor
+            };
+            lineaAccent.Paint += (s, e) =>
+            {
+                if (lineaAccent.Width <= 1 || lineaAccent.Height <= 0) return;
+                using (LinearGradientBrush gb = new LinearGradientBrush(lineaAccent.ClientRectangle, PrimaryColor, AccentColor, LinearGradientMode.Horizontal))
+                    e.Graphics.FillRectangle(gb, lineaAccent.ClientRectangle);
             };
             header.Controls.Add(lineaAccent);
 
@@ -668,7 +681,7 @@ namespace SistemaPOS.Helpers
             Panel card = new Panel
             {
                 Size = new Size(width, 94),
-                BackColor = Color.FromArgb(20, 32, 50),
+                BackColor = ThemeEngine.Pick(Color.FromArgb(255, 255, 255), Color.FromArgb(20, 32, 50)),
                 Margin = new Padding(0, 0, 12, 12),
                 Padding = new Padding(0)
             };
@@ -684,7 +697,7 @@ namespace SistemaPOS.Helpers
             {
                 Text = titulo.ToUpper(),
                 Font = new Font("Segoe UI", 8.25f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(148, 163, 184),
+                ForeColor = TextSecondary,
                 BackColor = Color.Transparent,
                 Location = new Point(14, 12),
                 AutoSize = true
@@ -734,8 +747,8 @@ namespace SistemaPOS.Helpers
                 valLabel.Size = new Size(card.Width - 28, 48);
             };
 
-            Color normalBg = Color.FromArgb(20, 32, 50);
-            Color hoverBg = Color.FromArgb(28, 44, 70);
+            Color normalBg = card.BackColor;
+            Color hoverBg = ThemeEngine.Pick(Color.FromArgb(243, 245, 255), Color.FromArgb(28, 44, 70));
 
             card.MouseEnter += (s, e) => card.BackColor = hoverBg;
             card.MouseLeave += (s, e) => card.BackColor = normalBg;
@@ -924,7 +937,7 @@ namespace SistemaPOS.Helpers
             Color fg;
             if (!this.Enabled)
             {
-                bg = Color.FromArgb(55, 65, 81);
+                bg = UITheme.DisabledBg;
                 fg = UITheme.TextMuted;
             }
             else
@@ -998,7 +1011,7 @@ namespace SistemaPOS.Helpers
         private readonly int _leftPadding;
         private readonly int _rightPadding = 12;
 
-        private Color _baseBackColor = Color.FromArgb(44, 55, 74);
+        private Color _baseBackColor = ThemeEngine.Pick(Color.FromArgb(241, 245, 249), Color.FromArgb(44, 55, 74));
         private Color _focusBorderColor = UITheme.PrimaryColor;
 
         public string PlaceholderText { get; set; }
@@ -1202,13 +1215,13 @@ namespace SistemaPOS.Helpers
 
             if (dangerStyle)
             {
-                _hoverBg = Color.FromArgb(52, 28, 34);
+                _hoverBg = UITheme.SidebarDangerHover;
                 _normalBg = Color.Transparent;
             }
             else
             {
                 _hoverBg = UITheme.SidebarHover;
-                _normalBg = isActive ? Color.FromArgb(40, 48, 62) : Color.Transparent;
+                _normalBg = isActive ? UITheme.SidebarActiveBg : Color.Transparent;
             }
 
             this.BackColor = _normalBg;
@@ -1299,7 +1312,7 @@ namespace SistemaPOS.Helpers
         {
             if (IsActive)
             {
-                this.BackColor = IsDangerStyle ? Color.Transparent : Color.FromArgb(40, 48, 62);
+                this.BackColor = IsDangerStyle ? Color.Transparent : UITheme.SidebarActiveBg;
                 _accentBar.BackColor = UITheme.AccentColor;
             }
             else
@@ -1332,8 +1345,8 @@ namespace SistemaPOS.Helpers
             }
             else
             {
-                _normalBg = active ? Color.FromArgb(40, 48, 62) : Color.Transparent;
-                this.BackColor = active ? Color.FromArgb(40, 48, 62) : Color.Transparent;
+                _normalBg = active ? UITheme.SidebarActiveBg : Color.Transparent;
+                this.BackColor = active ? UITheme.SidebarActiveBg : Color.Transparent;
             }
         }
     }

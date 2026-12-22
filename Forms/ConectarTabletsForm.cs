@@ -72,7 +72,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Bottom,
                 Height = 60,
-                BackColor = Color.FromArgb(15, 23, 42),
+                BackColor = ThemeEngine.C(15, 23, 42),
                 Padding = new Padding(20, 10, 20, 10)
             };
             pnlFooter.Paint += (s, e) =>
@@ -132,7 +132,7 @@ namespace SistemaPOS.Forms
             {
                 Dock = DockStyle.Top,
                 Height = 56,
-                BackColor = Color.FromArgb(15, 23, 42),
+                BackColor = ThemeEngine.C(15, 23, 42),
                 Padding = new Padding(20, 10, 20, 10)
             };
             pnlSubMenu.Paint += (s, e) =>
@@ -213,8 +213,8 @@ namespace SistemaPOS.Forms
 
         private void ActualizarEstiloTab(RoundedButton btn, bool activo)
         {
-            btn.ButtonColor = activo ? UITheme.PrimaryColor : Color.FromArgb(26, 36, 56);
-            btn.HoverColor = activo ? UITheme.PrimaryLight : Color.FromArgb(36, 50, 76);
+            btn.ButtonColor = activo ? UITheme.PrimaryColor : ThemeEngine.C(26, 36, 56);
+            btn.HoverColor = activo ? UITheme.PrimaryLight : ThemeEngine.C(36, 50, 76);
             btn.ForeColor = activo ? Color.White : UITheme.TextSecondary;
             btn.Invalidate();
         }
@@ -235,9 +235,9 @@ namespace SistemaPOS.Forms
                 BackColor = Color.Transparent
             };
 
-            lblKpiServidor = CrearTarjetaKpi(pnlKpis, "ESTADO DEL SERVIDOR", "🟢 Activo (Puerto 5000)", Color.FromArgb(52, 211, 153), 0, 286);
-            lblKpiDispositivos = CrearTarjetaKpi(pnlKpis, "DISPOSITIVOS EN LÍNEA", "0 activos ahora", Color.FromArgb(34, 211, 238), 300, 286);
-            lblKpiPedidos = CrearTarjetaKpi(pnlKpis, "PEDIDOS RECIBIDOS HOY", "0 pedidos", Color.FromArgb(96, 165, 250), 600, 284);
+            lblKpiServidor = CrearTarjetaKpi(pnlKpis, "ESTADO DEL SERVIDOR", "🟢 Activo (Puerto 5000)", ThemeEngine.C(52, 211, 153), 0, 286);
+            lblKpiDispositivos = CrearTarjetaKpi(pnlKpis, "DISPOSITIVOS EN LÍNEA", "0 activos ahora", ThemeEngine.C(34, 211, 238), 300, 286);
+            lblKpiPedidos = CrearTarjetaKpi(pnlKpis, "PEDIDOS RECIBIDOS HOY", "0 pedidos", ThemeEngine.C(96, 165, 250), 600, 284);
 
             // Contenedor de la tabla en vivo
             RoundedPanel cardTabla = new RoundedPanel
@@ -409,7 +409,7 @@ namespace SistemaPOS.Forms
                 Size = new Size(246, 28),
                 ReadOnly = true,
                 BackColor = UITheme.InputBackground,
-                ForeColor = Color.FromArgb(56, 189, 248),
+                ForeColor = ThemeEngine.C(56, 189, 248),
                 Font = new Font("Consolas", 10f, FontStyle.Bold),
                 BorderStyle = BorderStyle.FixedSingle
             };
@@ -505,14 +505,14 @@ namespace SistemaPOS.Forms
             {
                 Location = new Point(22, y),
                 Size = new Size(34, 34),
-                BackColor = Color.FromArgb(24, 52, 86),
+                BackColor = ThemeEngine.C(24, 52, 86),
                 Radius = 17
             };
             Label lblNum = new Label
             {
                 Text = numero,
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(56, 189, 248),
+                ForeColor = ThemeEngine.C(56, 189, 248),
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter
             };
@@ -640,7 +640,7 @@ namespace SistemaPOS.Forms
                 ? string.Format("🟢 Activo (Puerto {0})", puerto)
                 : "🔴 Servidor Inactivo";
             lblKpiServidor.ForeColor = TabletServerService.IsRunning
-                ? Color.FromArgb(52, 211, 153)
+                ? ThemeEngine.C(52, 211, 153)
                 : UITheme.DangerColor;
 
             // 2. Dispositivos conectados en tiempo real

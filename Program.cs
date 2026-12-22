@@ -27,6 +27,7 @@ namespace SistemaPOS
                 // GDI+ rendering avoids clipped/truncated label text in several forms.
                 Application.SetCompatibleTextRenderingDefault(true);
                 DatabaseHelper.InitializeDatabase();
+                SistemaPOS.Helpers.ThemeEngine.Install();
                 SistemaPOS.Services.TabletServerService.Iniciar(DatabaseHelper.ObtenerPuertoTablets());
                 Application.Run(new LoginForm());
             }
